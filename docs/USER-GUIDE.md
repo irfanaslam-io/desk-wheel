@@ -306,7 +306,7 @@ Desk Wheel looks for a new version when it starts and every 6 hours (turn this o
 
 One click downloads it (the tray and Settings show how far it is), checks it against Desk Wheel's signature, installs it over the current version and opens it again. Your settings, history and clipboard are kept. Nothing is installed until you click.
 
-On a Mac, Desk Wheel is signed with the same certificate in every version, so macOS keeps its permissions (Screen Recording, Accessibility) and doesn't ask you to allow it again after an update. (The very first install still needs **Open Anyway** once, because Desk Wheel isn't in Apple's paid developer programme. Updating to 0.3.0 from an older version asks for permissions one last time.)
+On a Mac, Desk Wheel is signed with the same certificate in every version, so macOS keeps its permissions (Screen Recording, Accessibility) and doesn't ask you to allow it again after an update. (The very first install still needs **Open Anyway** once, because Desk Wheel isn't in Apple's paid developer programme. Updating to 0.3.1 from an older version asks for permissions one last time.)
 
 The Microsoft Store version is updated by the Store.
 

@@ -91,7 +91,7 @@ Powered by irfanaslam.io · Support: hello@irfanaslam.io
 ### What's new in this version
 
 ```
-Version 0.3.0
+Version 0.3.1
 • Opens your files: pictures, videos, music, PDFs and archives open in Desk Wheel, with View, Play or Open first on the wheel.
 • New PDF viewer (thumbnails, zoom, find, print) and archive window (browse, extract, drag out).
 • The player opens on its own from the tray: drop or paste videos and music on it.
