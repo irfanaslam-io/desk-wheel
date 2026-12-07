@@ -90,6 +90,14 @@ internal sealed class JobRunner
             string? answerText = null;
             switch (option.Id)
             {
+                case "img.cutout" when !BackgroundRemover.IsReady:
+                    if (!await PackDownloadWindow.EnsureAsync(BackgroundRemover.Pack, "Remove backgrounds",
+                            "Desk Wheel removes backgrounds on this computer, offline: your pictures never leave it. " +
+                            $"It needs its background remover first, a one-time download from Desk Wheel's GitHub page " +
+                            $"({Wheel.Core.Disk.DiskScanner.FormatSize(BackgroundRemover.Pack.ForThisComputer?.Size ?? 0)}, " +
+                            "the IS-Net model, free and open source). Remove it any time in Settings.", IconKind.Sparkle))
+                        return;
+                    break;
                 case "pdf.pages" or "pdf.delete":
                 {
                     if (paths.Count != 1)
@@ -190,7 +198,7 @@ internal sealed class JobRunner
                     done.Add(option.Id switch
                     {
                         "img.resize" => await ImageEngine.RunAsync(option, path, size),
-                        "img.cutout" => await OcrEngine.RemoveBackgroundAsync(path),
+                        "img.cutout" => await BackgroundRemover.RunAsync(path),
                         "pdf.compress" => await Task.Run(() => PdfTools.Compress(path, ImageEngine.ShrinkPdfPicture)),
                         "pdf.protect" => await Task.Run(() => PdfTools.Protect(path, password!)),
                         "pdf.unlock" => await Task.Run(() => PdfTools.Unlock(path, password!)),

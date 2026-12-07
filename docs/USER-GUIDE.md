@@ -54,6 +54,15 @@ Pages scroll in one column, with thumbnails at the side (the button at the top l
 
 Shows what's inside a ZIP, RAR, 7z, TAR (also .gz, .bz2, .xz), ISO or CBZ/CBR without extracting it. Double-click a folder to go in, Backspace to go back up. **Extract all** puts everything in a folder beside the archive, **Extract** takes only the selected items, and **Extract to…** lets you choose where. Double-click a file to open it, or drag files out onto the desktop or a folder. Encrypted archives ask for the password.
 
+### Remove background
+
+Drop pictures on the button and choose **Remove BG** on the Tools wheel, or press **B** (or the ✦ button) in the picture viewer. Each picture is saved beside the original as **"name (no background).png"**: the subject on a transparent background, ready for slides, documents or a product listing. Several pictures at once work too.
+
+- **Mac (macOS 14 or later):** uses Apple's own subject lifting, built into macOS. Nothing to download.
+- **Windows:** the first time, Desk Wheel asks to download its background remover (91 MB, the free IS-Net model). After that it works offline, in a few seconds per picture. Remove it any time in **Settings › Updates › Optional downloads**.
+
+It works best with a clear subject: a person, a product, an animal, a car. Your pictures never leave your computer.
+
 ## Screenshots
 
 | Capture | Mac | Windows |
@@ -210,7 +219,7 @@ In the editor, click **Beautify** (or press F) to put the screenshot on a colour
 | Tool | Where | What it does |
 | --- | --- | --- |
 | Size… | Tools (images) | Type 1920x1080 (fits inside, keeps proportions), 1080 (width), x720 (height) or 25% |
-| Cut out | Tools (images, Mac 14+) | Removes the background, keeps the subject, as PNG (Apple Vision) |
+| Remove BG | Tools (images) | Removes the background, keeps the subject: "name (no background).png", transparent. Mac (14+): Apple's own subject lifting. Windows: the IS-Net model, a one-time 91 MB download the first time, then offline |
 | Icons | Tools (images) | App icon set: PNGs 16–1024 px, an ICO, and on Mac an ICNS |
 | Square, Flip, Grey | Tools (images) | Square crop from the middle (profile pictures), mirror left to right, black and white |
 | Watermark… | Tools (images) | Type a line (your name, © 2026, any language, Arabic included); it goes in the bottom-right corner, white with a soft edge so it shows on any picture. Works on many pictures at once |

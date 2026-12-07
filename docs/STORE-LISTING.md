@@ -66,6 +66,7 @@ Everything runs on your computer. No uploads, no account, no ads, no limits.
 WHAT IT DOES
 • Images: PNG, JPG, WebP, AVIF, ICO, TIFF, GIF and BMP; compress, resize, rotate, remove photo location data, make app icon sets, combine pictures into a PDF.
 • Video and audio: MP4, WebM, MKV, MOV, GIF, MP3, M4A, WAV, FLAC, OGG and Opus; trim, join, change speed, rotate, 720p and 1080p, compress, mute, thumbnail sheets, add or burn in subtitles.
+• Remove the background from pictures: the subject on a transparent PNG, offline on your PC (its model, the free IS-Net, is an optional download, fetched only the first time you use it and say yes).
 • Media player for every format, with subtitles, speed, equalizer, A-B repeat and playlists (its engine, VLC by VideoLAN, is an optional download, fetched only when you first play something and say yes).
 • PDF: pages to images or text, merge, split, rotate, page numbers, compress, watermark, add or remove a password, and make scanned PDFs searchable (English and Arabic).
 • Archives like WinRAR: browse RAR, 7z, ZIP, ISO and TAR files, extract all or just what you pick, drag files out, and make password-protected ZIPs.
@@ -91,11 +92,8 @@ Powered by irfanaslam.io · Support: hello@irfanaslam.io
 ### What's new in this version
 
 ```
-Version 0.3.1
-• Opens your files: pictures, videos, music, PDFs and archives open in Desk Wheel, with View, Play or Open first on the wheel.
-• New PDF viewer (thumbnails, zoom, find, print) and archive window (browse, extract, drag out).
-• The player opens on its own from the tray: drop or paste videos and music on it.
-• Choose Desk Wheel as the default app for pictures, videos, music, PDF, ZIP/RAR, Markdown and JSON.
+Version 0.4.0
+• Remove background: drop pictures and choose Remove BG, or press B in the picture viewer. You get the subject on a transparent PNG, made offline on your PC (one-time download of the free IS-Net model the first time).
 ```
 
 ### Product features (one per box)
@@ -112,6 +110,7 @@ Picture viewer with Next and Back through a folder
 PDF viewer with thumbnails, find and print
 PDF tools: merge, split, rotate, page numbers, compress and passwords
 Make scanned PDFs searchable (English and Arabic)
+Remove picture backgrounds offline
 Media player for every format (optional engine download)
 Trim, join and speed up videos and songs
 Open RAR, 7z and ISO; make password-protected ZIPs
@@ -198,7 +197,9 @@ How to test:
 
 6. Optional add-on download (Store Policy 10.1.5): drag a video (for example an .mp4) onto the orange button and choose "Play" (the first segment), or choose "Player..." in the tray menu. The first time, a window explains that the player needs its engine and asks; only after "Download and play" is clicked does Desk Wheel download it. The engine is LibVLC 3.0.24 by VideoLAN (LGPL), only libraries, no executables or installers, from this product's own GitHub releases page (github.com/irfanaslam-io/desk-wheel, release "packs-media-player-3.0.24-1"). Each file's size and SHA-256 are built into the app, and anything that doesn't match is deleted unused. It is stored in the app's local data folder and can be removed in Settings > Updates > Optional downloads. Everything else works without it ("Open in the system player" is offered instead).
 
-No account, sign-in or internet connection is needed (except for the optional player download above). The Store version does not update itself; updates come from the Store. Word, Excel and PowerPoint to PDF needs Microsoft Office or LibreOffice installed; without either, those choices are not shown.
+7. Optional add-on download (Store Policy 10.1.5): drag a picture (for example a .jpg photo of a person or product) onto the orange button, click the centre of the wheel until it says "Tools", and choose "Remove BG" (or open the picture and press B). The first time, a window explains that this needs the background remover and asks; only after "Download" is clicked does Desk Wheel download it: one data file, the IS-Net image segmentation model (Apache-2.0, ONNX format, 91 MB), no code, executables or installers, from this product's own GitHub releases page (release "packs-background-remover-2"). Its size and SHA-256 are built into the app, and anything that doesn't match is deleted unused. The model runs inside Desk Wheel with ONNX Runtime, which is part of the package. The result, "name (no background).png", is saved beside the picture. It can be removed in Settings > Updates > Optional downloads.
+
+No account, sign-in or internet connection is needed (except for the optional downloads above). The Store version does not update itself; updates come from the Store. Word, Excel and PowerPoint to PDF needs Microsoft Office or LibreOffice installed; without either, those choices are not shown.
 ```
 
 ## Later submissions

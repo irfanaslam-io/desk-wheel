@@ -325,13 +325,22 @@ internal sealed class SettingsWindow : Window
                 Row("Check for updates automatically", "When Desk Wheel starts and every 6 hours. Nothing is installed until you click Update.",
                     Toggle(_settings.AutoUpdate, v => _settings.AutoUpdate = v))),
             Ui.Caption("Updates install over the current version: no need to uninstall, and your settings, history and clipboard are kept. Each update is checked against Desk Wheel's signature before it's installed."),
-            Group("Optional downloads", MediaPlayerRow()));
+            BackgroundRemover.BuiltIn
+                ? Group("Optional downloads", MediaPlayerRow())
+                : Group("Optional downloads", MediaPlayerRow(), BackgroundRemoverRow()));
     }
 
     /// <summary>The media player's engine: downloaded the first time a video or song is played, removable here.</summary>
-    private Control MediaPlayerRow()
+    private Control MediaPlayerRow() => PackRow(MediaEngine.Pack, "Media player engine",
+        pack => $"VLC {pack.Version.Split('-')[0]} by VideoLAN (LGPL)", "the first time you play a video or song");
+
+    /// <summary>Remove BG's model (Windows): downloaded the first time it's used, removable here.</summary>
+    private Control BackgroundRemoverRow() => PackRow(BackgroundRemover.Pack, "Background remover",
+        _ => "IS-Net (Apache-2.0), works offline", "the first time you use Remove BG", BackgroundRemover.Release);
+
+    /// <summary>One optional download: what it is, its size, and Download or Remove.</summary>
+    private Control PackRow(Wheel.Core.Packs.PackInfo pack, string name, Func<Wheel.Core.Packs.PackInfo, string> about, string when, Action? beforeRemove = null)
     {
-        var pack = MediaEngine.Pack;
         var caption = Ui.Caption("");
         var button = Ui.Secondary("", () => { });
         void Refresh()
@@ -339,9 +348,9 @@ internal sealed class SettingsWindow : Window
             var installed = MediaEngine.Packs.IsInstalled(pack);
             var download = pack.ForThisComputer;
             caption.Text = installed
-                ? $"Downloaded · {Wheel.Core.Disk.DiskScanner.FormatSize(MediaEngine.Packs.SizeOnDisk(pack))} · VLC {pack.Version.Split('-')[0]} by VideoLAN (LGPL)"
+                ? $"Downloaded · {Wheel.Core.Disk.DiskScanner.FormatSize(MediaEngine.Packs.SizeOnDisk(pack))} · {about(pack)}"
                 : download is null ? "Not available for this computer yet."
-                : $"Not downloaded. It downloads ({Wheel.Core.Disk.DiskScanner.FormatSize(download.Size)}) the first time you play a video or song, after asking.";
+                : $"Not downloaded. It downloads ({Wheel.Core.Disk.DiskScanner.FormatSize(download.Size)}) {when}, after asking.";
             button.Content = installed ? "Remove" : "Download";
             button.IsVisible = installed || download is not null;
         }
@@ -352,6 +361,7 @@ internal sealed class SettingsWindow : Window
             {
                 if (MediaEngine.Packs.IsInstalled(pack))
                 {
+                    beforeRemove?.Invoke();
                     try { MediaEngine.Packs.Remove(pack); }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                     {
@@ -380,7 +390,7 @@ internal sealed class SettingsWindow : Window
             }
         };
         Refresh();
-        var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { Ui.Body("Media player engine", wrap: false), caption } };
+        var text = new StackPanel { Spacing = 3, VerticalAlignment = VerticalAlignment.Center, Children = { Ui.Body(name, wrap: false), caption } };
         button.VerticalAlignment = VerticalAlignment.Center;
         button.Margin = new Thickness(20, 0, 0, 0);
         var row = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(0, 12), MinHeight = 32 };

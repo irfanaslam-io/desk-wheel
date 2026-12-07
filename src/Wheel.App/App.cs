@@ -44,7 +44,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         _settings = AppSettings.Load(_platform.DataFolder);
         ApplySettings();
         Usage.Start(_settings, _platform.DataFolder);
-        _caps = Capabilities.Detect() with { HasOcr = OcrEngine.IsAvailable, HasVision = OcrEngine.CanRemoveBackground };
+        _caps = Capabilities.Detect() with { HasOcr = OcrEngine.IsAvailable, HasVision = BackgroundRemover.CanOffer };
         Log.Trace($"Text recognition: {OcrEngine.Description}");
         Log.Trace($"Markdown reader: {(_caps.HasMarkdown ? Wheel.Core.Markdown.MarkdownAssets.FindFolder() : "page files missing from " + System.IO.Path.Combine(AppContext.BaseDirectory, "engines", "markdown"))}");
         if (Program.Debug)
@@ -710,7 +710,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         window.Changed += () =>
         {
             ApplySettings();
-            _caps = Capabilities.Detect() with { HasOcr = OcrEngine.IsAvailable, HasVision = OcrEngine.CanRemoveBackground, UpdateVersion = _updater?.Waiting }; // ffmpeg may have been found or removed
+            _caps = Capabilities.Detect() with { HasOcr = OcrEngine.IsAvailable, HasVision = BackgroundRemover.CanOffer, UpdateVersion = _updater?.Waiting }; // ffmpeg may have been found or removed
             if (_settings.ShowButton) ShowButton(); else HideButton();
             if (_settings.KeyGesture && !gestureWas) StartKeyGesture();
             gestureWas = _settings.KeyGesture;
@@ -732,7 +732,8 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             Notify("No pictures", "There are no pictures here to view.");
             return null;
         }
-        var viewer = new ViewerWindow(pictures, start, _platform, OpenEditorAsync);
+        var viewer = new ViewerWindow(pictures, start, _platform, OpenEditorAsync,
+            BackgroundRemover.CanOffer ? path => _jobs.RunAsync(OptionRegistry.All.First(o => o.Id == "img.cutout"), [path]) : null);
         _platform.BringToFront();
         viewer.Show();
         viewer.Activate();

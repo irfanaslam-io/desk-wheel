@@ -118,6 +118,29 @@ dotnet publish src\Wheel.App\Wheel.App.csproj -c Release -r $Runtime --self-cont
     -o "dist\DeskWheel-$Runtime"
 if ($LASTEXITCODE -ne 0) { Write-Error "Build failed." }
 
+# Microsoft's C++ runtime for ONNX Runtime (Remove BG), beside DeskWheel.exe, so it works on PCs without the
+# Visual C++ Redistributable. Taken from Visual Studio's Redist folder (Microsoft permits shipping these files
+# with an app; they're signed by Microsoft). Windows uses its own newer copy if one is installed.
+function Copy-VcRuntime([string]$rid) {
+    $arch = if ($rid -eq 'win-arm64') { 'arm64' } else { 'x64' }
+    $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+    $vs = if (Test-Path $vswhere) { & $vswhere -latest -products * -property installationPath } else { $null }
+    $crt = if ($vs) {
+        Get-ChildItem "$vs\VC\Redist\MSVC\*\$arch\Microsoft.VC14*.CRT" -Directory -ErrorAction SilentlyContinue |
+            Sort-Object FullName -Descending | Select-Object -First 1
+    }
+    if (-not $crt) {
+        $msg = "Visual C++ runtime ($arch) not found (Visual Studio's VC\Redist): Remove BG will need the Visual C++ Redistributable."
+        if ($RequireSigning) { Write-Error $msg } else { Write-Warning $msg }
+        return
+    }
+    foreach ($name in 'msvcp140.dll', 'msvcp140_1.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+        if (Test-Path "$($crt.FullName)\$name") { Copy-Item "$($crt.FullName)\$name" "dist\DeskWheel-$rid\" }
+    }
+    Write-Host "Visual C++ runtime: $($crt.FullName)" -ForegroundColor DarkGray
+}
+Copy-VcRuntime $Runtime
+
 $version = ([xml](Get-Content src\Wheel.App\Wheel.App.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
 
 # ---------- signing ----------

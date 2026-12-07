@@ -217,6 +217,50 @@ internal static class SelfTest
             });
         }
 
+        // ---- Remove BG: the real background remover pack, downloaded from GitHub, cutting out a test picture ----
+        if (OperatingSystem.IsMacOS())
+        {
+            report.Add("SKIP  background remover pack: Macs use Apple's own subject lifting");
+            Console.WriteLine(report[^1]);
+        }
+        else
+        {
+            Check("background remover pack: download, checksum, cut out", () =>
+            {
+                var packs = new Wheel.Core.Packs.PackManager(Path.Combine(folder, "packs"));
+                var pack = Wheel.Core.Packs.KnownPacks.BackgroundRemover;
+                // Same zip for every platform; Linux (development) uses the Windows entry.
+                Task.Run(() => packs.InstallAsync(pack, file: pack.Files["win-x64"])).GetAwaiter().GetResult();
+                var model = Path.Combine(packs.FolderFor(pack), Wheel.Core.Packs.KnownPacks.BackgroundModel);
+
+                // A red ball on a plain light background: the ball must stay, the background must go.
+                var picture = Path.Combine(folder, "ball.jpg");
+                using (var bitmap = new SKBitmap(800, 600))
+                using (var canvas = new SKCanvas(bitmap))
+                using (var paint = new SKPaint { IsAntialias = true })
+                {
+                    canvas.Clear(new SKColor(0xE8, 0xE8, 0xE4));
+                    paint.Shader = SKShader.CreateRadialGradient(new SKPoint(370, 260), 220,
+                        [new SKColor(0xFF, 0x70, 0x60), new SKColor(0xB0, 0x10, 0x10)], SKShaderTileMode.Clamp);
+                    canvas.DrawCircle(400, 300, 180, paint);
+                    using var image = SKImage.FromBitmap(bitmap);
+                    using var data = image.Encode(SKEncodedImageFormat.Jpeg, 92);
+                    File.WriteAllBytes(picture, data.ToArray());
+                }
+                var output = Path.Combine(folder, "ball (no background).png");
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var r = Task.Run(() => BackgroundRemover.RunWithModelAsync(model, picture, output)).GetAwaiter().GetResult();
+                if (!r.Success) return r.Error ?? "failed";
+                using var cut = SKBitmap.Decode(output);
+                if (cut is null) return "no PNG";
+                byte Alpha(int x, int y) => cut.GetPixel(x, y).Alpha;
+                var corners = new[] { Alpha(10, 10), Alpha(790, 10), Alpha(10, 590), Alpha(790, 590) };
+                Console.WriteLine($"      {clock.ElapsedMilliseconds} ms; corners {string.Join("/", corners)}, centre {Alpha(400, 300)}");
+                return corners.Max() > 20 ? "the background wasn't removed"
+                    : Alpha(400, 300) < 230 ? "the subject was removed too" : null;
+            });
+        }
+
         // ---- ZIP and extract ----
         string? zip = null;
         Check("ZIP files", () =>

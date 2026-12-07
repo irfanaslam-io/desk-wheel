@@ -2031,6 +2031,27 @@ Test("an update waiting shows as Update, first on the Screenshot wheel, and only
     True(options[0].Hint.Contains("0.3.0"), "says which version");
 });
 
+Test("Remove BG: near the top of a picture's Tools, only where it can run", () =>
+{
+    var jpg = new[] { "/tmp/photo.jpg" };
+    var without = Ids(OptionRegistry.GetOptions(WheelMode.Tools, jpg, caps with { HasVision = false }));
+    True(!without.Contains("img.cutout"), "hidden without an engine");
+    var with = OptionRegistry.GetOptions(WheelMode.Tools, jpg, caps with { HasVision = true });
+    var at = with.ToList().FindIndex(o => o.Id == "img.cutout");
+    True(at is > 0 and <= 2, $"second or third (after View), was {at}");
+    Eq("Remove BG", with[at].Label, "label");
+});
+
+Test("background remover pack: pinned, same zip for Windows x64 and Arm", () =>
+{
+    var pack = Wheel.Core.Packs.KnownPacks.BackgroundRemover;
+    var x64 = pack.Files["win-x64"];
+    Eq(x64, pack.Files["win-arm64"], "same file");
+    Eq(64, x64.Sha256.Length, "SHA-256");
+    True(x64.Url.Contains($"packs-background-remover-{pack.Version}/") && x64.Url.EndsWith($"-{pack.Version}.zip"), "URL matches the version");
+    True(!pack.Files.ContainsKey("mac-arm64"), "Macs use Apple's own");
+});
+
 var failed = 0;
 foreach (var (name, body) in tests)
 {

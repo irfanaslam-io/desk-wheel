@@ -73,7 +73,7 @@ internal static class OcrEngine
     {
         if (!CanRemoveBackground)
             return JobResult.Fail("Removing backgrounds needs macOS 14 (Sonoma) or later.");
-        var output = OutputPaths.Beside(input, ".png", "cut out");
+        var output = BackgroundRemover.OutputFor(input);
         var r = await ProcessRunner.RunAsync(Path.Combine(AppContext.BaseDirectory, "wheel-ocr"), ["--remove-background", input, output], ct);
         if (r.ExitCode == 0 && File.Exists(output))
             return JobResult.Ok(output);

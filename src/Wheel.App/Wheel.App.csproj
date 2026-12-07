@@ -12,7 +12,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Lets the Windows "Send to" shortcut use COM late binding. -->
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <Version>0.3.1</Version>
+    <Version>0.4.0</Version>
     <Product>Desk Wheel</Product>
     <ApplicationIcon>..\..\platform\icons\AppIcon.ico</ApplicationIcon>
     <Company>irfanaslam.io</Company>
@@ -30,6 +30,11 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
     <!-- Text shaping for the editor's Text tool (joined Arabic letters, right-to-left runs). Same 2.88 line as Avalonia's SkiaSharp. -->
     <PackageReference Include="SkiaSharp.HarfBuzz" Version="2.88.9" />
+    <!-- ONNX Runtime (MIT) runs "Remove BG" on Windows with the downloaded IS-Net model. The managed part everywhere;
+         the native engine only where it's used (Windows; Linux for development), not in the Mac app, which uses
+         Apple's own subject lifting. -->
+    <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
+    <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
     <!-- Avalonia's Linux-only D-Bus dependency, pinned to the release with the security fix (never used on Mac or Windows). -->
     <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
   </ItemGroup>
@@ -85,6 +90,12 @@
   <Target Name="KeepLibVlcSharpSeparate" AfterTargets="ComputeResolvedFilesToPublishList">
     <ItemGroup>
       <ResolvedFileToPublish Update="@(ResolvedFileToPublish)" Condition="'%(Filename)' == 'LibVLCSharp'" ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+  <!-- ONNX Runtime's package also brings its link libraries (.lib, 22 MB): only for C++ developers, never shipped. -->
+  <Target Name="DropNativeLinkLibraries" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.lib'" />
     </ItemGroup>
   </Target>
 </Project>

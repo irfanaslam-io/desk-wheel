@@ -25,6 +25,7 @@ internal sealed class ViewerWindow : Window
     private const double MaxZoom = 16;
 
     private readonly IPlatform _platform;
+    private readonly Func<string, Task>? _removeBackground;
     private readonly Func<string, Task> _edit;
     private readonly List<string> _pictures;
     private int _index;
@@ -47,10 +48,11 @@ internal sealed class ViewerWindow : Window
     private Vector _panAtDrag;
     private int _loadVersion;
 
-    public ViewerWindow(IReadOnlyList<string> pictures, int start, IPlatform platform, Func<string, Task> edit)
+    public ViewerWindow(IReadOnlyList<string> pictures, int start, IPlatform platform, Func<string, Task> edit, Func<string, Task>? removeBackground = null)
     {
         _platform = platform;
         _edit = edit;
+        _removeBackground = removeBackground;
         _pictures = pictures.ToList();
         _index = Math.Clamp(start, 0, Math.Max(0, _pictures.Count - 1));
         Ui.Window(this, "Desk Wheel");
@@ -80,6 +82,8 @@ internal sealed class ViewerWindow : Window
         tools.Children.Add(Ui.IconButton(IconKind.ZoomIn, "Zoom in (+)", () => ZoomBy(1.25)));
         tools.Children.Add(Ui.IconButton(IconKind.Image, "Fit to window (0) · actual size (1)", ToggleFit));
         tools.Children.Add(Ui.IconButton(IconKind.Edit, "Edit and mark up (E)", () => _ = EditCurrent()));
+        if (removeBackground is not null)
+            tools.Children.Add(Ui.IconButton(IconKind.Sparkle, "Remove background (B): saves a transparent PNG beside it", RemoveBackground));
         tools.Children.Add(Ui.IconButton(IconKind.Copy, "Copy the picture (Ctrl+C)", () => _ = CopyCurrent()));
         tools.Children.Add(Ui.IconButton(IconKind.Folder, $"Show in {platform.FileManagerName}", () => { if (Current is { } p) _platform.Reveal(p); }));
         tools.Children.Add(Ui.IconButton(IconKind.Expand, "Full screen (F11)", ToggleFullScreen));
@@ -305,6 +309,11 @@ internal sealed class ViewerWindow : Window
         if (Current is { } p) await _edit(p);
     }
 
+    private void RemoveBackground()
+    {
+        if (_removeBackground is not null && Current is { } path) _ = _removeBackground(path);
+    }
+
     private async Task CopyCurrent()
     {
         if (Current is not { } p) return;
@@ -341,6 +350,7 @@ internal sealed class ViewerWindow : Window
             case Key.Enter when e.KeyModifiers.HasFlag(KeyModifiers.Alt): ToggleFullScreen(); break;
             case Key.C when command: _ = CopyCurrent(); break;
             case Key.E: _ = EditCurrent(); break;
+            case Key.B when e.KeyModifiers == KeyModifiers.None: RemoveBackground(); break;
             case Key.D0 or Key.NumPad0: _fit = true; Layout(); break;
             case Key.D1 or Key.NumPad1: _fit = false; _zoom = 1; _pan = default; Layout(); break;
             case Key.OemPlus or Key.Add: ZoomBy(1.25); break;
