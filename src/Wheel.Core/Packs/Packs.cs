@@ -39,7 +39,23 @@ public static class KnownPacks
                 "c3a765af8dfd307d857c42f825900390919b84724b2a8d394f7ea0c767dfc114"),
         });
 
-    public static IReadOnlyList<PackInfo> All { get; } = [MediaPlayer];
+    private const string BgBase = "https://github.com/irfanaslam-io/desk-wheel/releases/download/packs-background-remover-1/";
+    private static readonly PackFile BgZip = new(BgBase + "DeskWheel-background-remover-1.zip", 46_373_281,
+        "42865c4f9a4f2911e22ca92ecb886975989e3dc0e90c8fb90601868e4ab1b819");
+
+    /// <summary>
+    /// IS-Net (Apache-2.0) with 8-bit weights, built by scripts/make-bg-pack.py and published by CI: "Remove BG" on
+    /// Windows. Macs use Apple's own subject lifting instead (macOS 14 and later), so nothing is downloaded there.
+    /// </summary>
+    public static readonly PackInfo BackgroundRemover = new(
+        "background-remover", "Background remover", "1",
+        "Removes the background from pictures, offline (IS-Net)",
+        new Dictionary<string, PackFile> { ["win-x64"] = BgZip, ["win-arm64"] = BgZip });
+
+    /// <summary>The model file inside <see cref="BackgroundRemover"/>.</summary>
+    public const string BackgroundModel = "isnet-general-use-q8.onnx";
+
+    public static IReadOnlyList<PackInfo> All { get; } = [MediaPlayer, BackgroundRemover];
 }
 
 /// <summary>
