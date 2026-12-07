@@ -1,6 +1,6 @@
 name: Background remover pack
 
-# The optional download behind "Remove BG" on Windows: the IS-Net model (Apache-2.0), shrunk to 8-bit weights.
+# The optional download behind "Remove BG" on Windows: the IS-Net model (Apache-2.0), weights stored at half precision.
 # Published once per pack version to its own release; never replaced, because the app pins the zip's SHA-256.
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
           python-version: "3.12"
       - name: Build the pack (every step checked against a pinned SHA-256)
         run: |
-          pip install onnxruntime==1.29.0 onnx==1.23.2
+          pip install onnx==1.23.2 numpy
           python3 scripts/make-bg-pack.py --out packs
       - name: Check it matches what the app expects
         run: |
@@ -40,7 +40,7 @@ jobs:
           {
             echo "**You don't need to download anything here.** Desk Wheel downloads this by itself the first time you choose *Remove BG* on Windows, and only if you say yes."
             echo
-            echo "IS-Net (general use) by Xuebin Qin et al., Apache-2.0, from rembg's ONNX export, with its weights quantized to 8 bits to make the download smaller. Desk Wheel checks the download against a SHA-256 built into the app before using it. Details: README.txt in the zip."
+            echo "IS-Net (general use) by Xuebin Qin et al., Apache-2.0, from rembg's ONNX export, with its weights stored at half precision to make the download smaller (it still runs at full precision). Desk Wheel checks the download against a SHA-256 built into the app before using it. Details: README.txt in the zip."
             echo
             echo "| File | Size | SHA-256 |"
             echo "|---|---|---|"
