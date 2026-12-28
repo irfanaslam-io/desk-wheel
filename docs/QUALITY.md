@@ -2,7 +2,7 @@
 
 For contributors. What was found in the audit of version 0.4.0, how each defect was shown to be fixed, and what is still open. Update it with each fix.
 
-Last updated: 28 December 2026, on macOS (Apple silicon). Nothing here has been run on Windows yet.
+Last updated: 28 December 2026, on macOS (Apple silicon), then by the GitHub build of commit 359d775 on Linux, macOS, Windows x64 and Windows ARM64. All of it passed. Windows has not been tried by hand.
 
 **How it was checked**
 
@@ -44,9 +44,9 @@ Last updated: 28 December 2026, on macOS (Apple silicon). Nothing here has been 
 
 | Severity | Issue | Suggested next step |
 |---|---|---|
-| High | Nothing in this round has run on Windows x64 or ARM64 | Push to a branch: the build tests both installers |
+| High | On Windows, dragging, shortcuts and the windows themselves haven't been tried by hand | Work through the Windows checklist in [BUILDING.md](BUILDING.md) |
 | Medium | LibreOffice, or any other helper program, that hangs is waited for without limit | Add a way to cancel a job, then a generous time limit |
-| Medium | GitHub Actions are pinned by version tag, not by commit | Pin the commits |
+| Medium | GitHub Actions are pinned by version tag, not by commit. The v4 ones also target Node.js 20, which GitHub has deprecated | Move to current versions, pinned by commit |
 | Medium | No check for free disk space before unpacking a very large archive | Compare the listed size with the free space |
 | Low | CSV files that aren't UTF-8 (older Excel exports) show wrong letters | Detect the Windows code page |
 | Low | A dangling link makes ZIP fail; empty folders are left out of ZIPs | Skip the link and say so; add folder entries |
@@ -65,7 +65,7 @@ A judgement from the evidence above, not a measurement. 5 = checked automaticall
 | Security and privacy | 4 / 5 | Signed updates, checked downloads, safe unpacking, offline pages. GitHub Actions aren't pinned |
 | Recovery from failures | 3 / 5 | Batches continue, but a helper program that hangs can't be stopped |
 | Automated tests of windows | 2 / 5 | Core and engines are covered; windows, dragging and shortcuts are tried by hand |
-| Windows | Not scored | No run since these changes |
+| Windows | 3 / 5 | Both installers install and pass the self-test; the core tests pass on x64 (not run on ARM64). Nothing tried by hand |
 | Speed | Not scored | Not measured in this round |
 
 ## Running the checks
