@@ -36,7 +36,7 @@
     <PackageReference Include="Microsoft.ML.OnnxRuntime.Managed" Version="1.32.0" />
     <PackageReference Include="Microsoft.ML.OnnxRuntime" Version="1.32.0" Condition="!$(RuntimeIdentifier.StartsWith('osx'))" />
     <!-- Avalonia's Linux-only D-Bus dependency, pinned to the release with the security fix (never used on Mac or Windows). -->
-    <PackageReference Include="Tmds.DBus.Protocol" Version="0.21.3" />
+    <PackageReference Include="Tmds.DBus.Protocol" Version="0.95.2" />
   </ItemGroup>
 
   <!-- PDFium for the target platform (scripts/get-pdfium.sh), shipped as engines/ beside the app. -->
