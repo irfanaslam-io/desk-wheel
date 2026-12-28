@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Packs;
 
@@ -117,7 +118,7 @@ public sealed class PackManager
         finally
         {
             TryDelete(download);
-            if (Directory.Exists(unpack)) try { Directory.Delete(unpack, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(unpack);
         }
     }
 

@@ -391,6 +391,8 @@ Test("watched folders skip hidden, partial and Wheel-made files, and files that 
     True(!Wheel.Core.Files.WatchDecider.ShouldProcess("/in/.cat.jpg", webp, caps, none), "hidden");
     True(!Wheel.Core.Files.WatchDecider.ShouldProcess("/in/cat.jpg.crdownload", webp, caps, none), "still downloading");
     True(!Wheel.Core.Files.WatchDecider.ShouldProcess("/in/cat (compressed).jpg", webp, caps, none), "Wheel output name");
+    True(!Wheel.Core.Files.WatchDecider.ShouldProcess("/in/cat (compressed) (1).jpg", webp, caps, none), "Wheel's second output name");
+    True(Wheel.Core.Files.WatchDecider.ShouldProcess("/in/cat (1).jpg", webp, caps, none), "a browser's second download of the same name");
     True(!Wheel.Core.Files.WatchDecider.ShouldProcess("/in/dog.jpg", webp, caps, new HashSet<string> { "/in/dog.jpg" }), "made by Wheel");
     True(!Wheel.Core.Files.WatchDecider.ShouldProcess("/in/notes.txt", webp, caps, none), "not an image");
 });
@@ -1298,6 +1300,12 @@ Test("JSON: format, minify keep order, numbers and Arabic; comments allowed", ()
     True(!page.Contains("</script>\"") && page.Contains("\\u003c/script>"), "escaped");
     True(page.Contains("data.json") && !page.Contains("{{"), "placeholders filled");
 });
+Test("JSON: a file that contains the page's own placeholders is shown unchanged", () =>
+{
+    var f = Path.Combine(Dir("json-placeholders"), "t.json");
+    File.WriteAllText(f, "{\"a\":\"{{ERROR}} {{DATA}}\"}");
+    True(Wheel.Core.Json.JsonTools.BuildPage(f).Contains("{\"a\":\"{{ERROR}} {{DATA}}\"}"), "data unchanged");
+});
 Test("JSON: mistakes are reported with line and column; the page still opens", () =>
 {
     var dir = Directory.CreateTempSubdirectory("dw-json").FullName;
@@ -2017,7 +2025,7 @@ Test("archive window: list every format without extracting, then extract only wh
         Wheel.Core.Converters.ArchiveConverter.ExtractSome(Fixture("zip-slip.zip"), Wheel.Core.Converters.ArchiveConverter.List(Fixture("zip-slip.zip")).Select(i => i.Path).ToList(), Dir("extract-slip"));
         True(false, "zip slip extracted");
     }
-    catch (InvalidDataException) { }
+    catch (IOException ex) { True(ex.Message.Contains("outside its folder"), ex.Message); }
 });
 
 Test("file types: one list for every platform, and every type it lists has a window that opens it", () =>
@@ -2138,6 +2146,157 @@ Test("dates are Gregorian where the region defaults to the Hijri calendar", () =
         System.Globalization.CultureInfo.DefaultThreadCurrentCulture = threads;
     }
 });
+
+// ---------------------------------------------------------------- audit: defects found by reading, kept fixed here
+
+TestAsync("Statistics: a damaged queue line is skipped, not thrown", async () =>
+{
+    var folder = Dir("usage-damaged");
+    var stats = new Wheel.Core.Telemetry.UsageStats(folder, "G-TEST123", "secret", () => true, new Dictionary<string, object>());
+    stats.Track("tool_used", new Dictionary<string, object> { ["tool"] = "a" });
+    var queue = Directory.GetFiles(folder).First(f => File.ReadAllText(f).Contains("tool_used"));
+    File.WriteAllText(queue, "{\"name\":\"tool_us\n{\"name\":\"x\",\"ts\":\"text\"}\n[]\n" + File.ReadAllText(queue));
+    var sent = new List<string>();
+    await stats.FlushAsync((_, json) => { sent.Add(json); return Task.FromResult(true); });
+    Eq(1, sent.Count, "requests");
+    True(sent[0].Contains("tool_used"), "the good event is still sent");
+    Eq(0, stats.Waiting(), "queue emptied");
+});
+
+Test("Rename: a change of case only can be undone", () =>
+{
+    var d = Dir("rename-case");
+    var from = Path.Combine(d, "keep.txt");
+    var to = Path.Combine(d, "KEEP.txt");
+    File.WriteAllText(from, "x");
+    var (done, _) = Wheel.Core.Files.RenamePlan.Apply([new Wheel.Core.Files.RenameItem(from, to, null)]);
+    Eq("KEEP.txt", Path.GetFileName(Directory.GetFiles(d)[0]), "renamed");
+    Eq(1, Wheel.Core.Files.RenamePlan.Undo(done), "undone");
+    Eq("keep.txt", Path.GetFileName(Directory.GetFiles(d)[0]), "name back");
+});
+
+Test("ZIP: a folder keeps its whole name, and the ZIP never contains itself", () =>
+{
+    var d = Path.Combine(Dir("zip-name"), "release-1.2");
+    Directory.CreateDirectory(d);
+    File.WriteAllText(Path.Combine(d, "a.txt"), "x");
+    var r = Wheel.Core.Converters.ArchiveConverter.ZipSelection([d]);
+    True(r.Success, r.Error ?? "zip");
+    Eq("release-1.2.zip", Path.GetFileName(r.Outputs[0]), "name");
+});
+
+Test("ZIP: nothing half-made is left when a file can't be read", () =>
+{
+    var d = Dir("zip-partial");
+    var good = Path.Combine(d, "good.txt");
+    File.WriteAllText(good, "x");
+    foreach (var make in new Func<JobResult>[]
+             {
+                 () => Wheel.Core.Converters.ArchiveConverter.ZipSelection([good, Path.Combine(d, "gone.txt")]),
+                 () => Wheel.Core.Converters.ArchiveConverter.ZipWithPassword([good, Path.Combine(d, "gone.txt")], "pw"),
+             })
+    {
+        True(!make().Success, "a missing file must be reported");
+        Eq("good.txt", string.Join(",", Directory.GetFiles(d).Select(Path.GetFileName)), "left behind");
+    }
+});
+
+if (!OperatingSystem.IsWindows()) // making links needs admin rights on Windows
+    Test("ZIP: a folder with a link back to itself is packed once", () =>
+    {
+        var d = Path.Combine(Dir("zip-loop"), "tree");
+        Directory.CreateDirectory(Path.Combine(d, "sub"));
+        File.WriteAllText(Path.Combine(d, "sub", "a.txt"), "x");
+        Directory.CreateSymbolicLink(Path.Combine(d, "sub", "up"), d);
+        var r = Wheel.Core.Converters.ArchiveConverter.ZipSelection([d]);
+        True(r.Success, r.Error ?? "zip");
+        using var zip = System.IO.Compression.ZipFile.OpenRead(r.Outputs[0]);
+        Eq("tree/sub/a.txt", string.Join(",", zip.Entries.Select(e => e.FullName)), "entries");
+    });
+
+Test("Archives: a name with a colon is extracted, a drive letter is still refused", () =>
+{
+    var d = Dir("arc-colon");
+    var file = Path.Combine(d, "notes.zip");
+    using (var zip = System.IO.Compression.ZipFile.Open(file, System.IO.Compression.ZipArchiveMode.Create))
+    using (var w = new StreamWriter(zip.CreateEntry("Meeting 10:30.txt").Open())) w.Write("x");
+    var r = Wheel.Core.Converters.ArchiveConverter.Run(ArcOpt("arc.extract"), [file]);
+    True(r.Success, r.Error ?? "extract");
+    Eq(OperatingSystem.IsWindows() ? "Meeting 10_30.txt" : "Meeting 10:30.txt", Path.GetFileName(Directory.GetFiles(r.Outputs[0])[0]), "name");
+    foreach (var bad in new[] { "C:/x", "c:x", "/C:/x", "../x", "a/../../x" })
+        True(Wheel.Core.Converters.ArchiveConverter.SafeTarget(d, bad) is null, bad + " must be refused");
+});
+
+Test("Archives: only a protected archive says the password is wrong", () =>
+{
+    var d = Dir("arc-reason");
+    var evil = Path.Combine(d, "evil.zip");
+    using (var zip = System.IO.Compression.ZipFile.Open(evil, System.IO.Compression.ZipArchiveMode.Create))
+    using (var w = new StreamWriter(zip.CreateEntry("../evil.txt").Open())) w.Write("x");
+    var evil7 = Path.Combine(d, "evil.tar");
+    using (var tar = new System.Formats.Tar.TarWriter(File.Create(evil7)))
+        tar.WriteEntry(new System.Formats.Tar.PaxTarEntry(System.Formats.Tar.TarEntryType.RegularFile, "../evil.txt") { DataStream = new MemoryStream([1]) });
+    foreach (var file in new[] { evil, evil7 })
+        foreach (var password in new[] { null, "pw" })
+        {
+            var r = Wheel.Core.Converters.ArchiveConverter.Run(ArcOpt("arc.extract"), [file], password);
+            True(!r.Success && r.Error!.Contains("outside its folder"), $"{Path.GetFileName(file)} with {password ?? "no password"}: {r.Error}");
+        }
+    True(!File.Exists(Path.Combine(d, "evil.txt")), "escaped");
+    var broken = Path.Combine(d, "broken.7z");
+    File.WriteAllBytes(broken, [0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C, 0, 4, .. new byte[40]]);
+    foreach (var password in new[] { null, "pw" })
+    {
+        var r = Wheel.Core.Converters.ArchiveConverter.Run(ArcOpt("arc.extract"), [broken], password);
+        True(!r.Success && !r.Error!.Contains("password"), $"damaged with {password ?? "no password"}: {r.Error}");
+    }
+});
+
+Test("Archives: one damaged archive doesn't stop the others", () =>
+{
+    var d = Dir("arc-several");
+    var inputs = new List<string>();
+    foreach (var name in new[] { "a", "bad", "c" })
+    {
+        var file = Path.Combine(d, name + ".zip");
+        if (name == "bad") File.WriteAllText(file, "not a zip");
+        else
+            using (var zip = System.IO.Compression.ZipFile.Open(file, System.IO.Compression.ZipArchiveMode.Create))
+            using (var w = new StreamWriter(zip.CreateEntry(name + ".txt").Open())) w.Write(name);
+        inputs.Add(file);
+    }
+    var r = Wheel.Core.Converters.ArchiveConverter.Run(ArcOpt("arc.extract"), inputs);
+    True(!r.Success && r.Error is { Length: > 0 }, "the damaged one is reported");
+    True(r.Error!.Contains("bad.zip"), "which one: " + r.Error);
+    Eq("a,c", string.Join(",", r.Outputs.Select(Path.GetFileName)), "outputs");
+});
+
+Test("CSV to JSON: repeated and missing headers lose no values", () =>
+{
+    var file = Path.Combine(Dir("csv-headers"), "t.csv");
+    File.WriteAllText(file, "name,phone,phone,phone 2\nAli,1,2,3,4\n");
+    var r = Wheel.Core.Files.FileTools.CsvToJson(file);
+    var row = System.Text.Json.JsonDocument.Parse(File.ReadAllText(r.Outputs[0])).RootElement[0];
+    var names = row.EnumerateObject().Select(p => p.Name).ToList();
+    Eq(5, names.Distinct().Count(), "different names: " + string.Join("|", names));
+    Eq("Ali,1,2,3,4", string.Join(",", row.EnumerateObject().Select(p => p.Value.ToString())), "values");
+    Eq("phone 2", names[3], "a header that was already unique keeps its name");
+});
+
+Test("Joining CSV files keeps empty lines inside a quoted cell", () =>
+{
+    var d = Dir("csv-join-quoted");
+    File.WriteAllText(Path.Combine(d, "1.csv"), "id,note\n1,\"line one\n\nline three\"\n\n");
+    File.WriteAllText(Path.Combine(d, "2.csv"), "id,note\n2,b\n");
+    var r = Wheel.Core.Files.FileTools.Join([Path.Combine(d, "1.csv"), Path.Combine(d, "2.csv")]);
+    var rows = Wheel.Core.Files.FileTools.ParseCsv(File.ReadAllText(r.Outputs[0])).Where(x => x.Any(c => c.Length > 0)).ToList();
+    Eq(3, rows.Count, "rows");
+    Eq("line one\n\nline three", rows[1][1].Replace("\r\n", "\n"), "cell");
+});
+
+// "2/4" runs the second of four slices, so several can run side by side. No argument runs everything.
+if (args.Length > 0 && args[0].Split('/') is [var slice, var slices])
+    tests = tests.Where((_, i) => i % int.Parse(slices) == int.Parse(slice) - 1).ToList();
 
 var failed = 0;
 foreach (var (name, body) in tests)

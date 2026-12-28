@@ -15,6 +15,7 @@ using SkiaSharp;
 using Wheel.App.Platform;
 using Wheel.Core;
 using Wheel.Core.Editing;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -472,7 +473,7 @@ internal sealed class EditorWindow : Window
         }
         finally
         {
-            try { File.Delete(temp); } catch (IOException) { }
+            SafeFile.Delete(temp);
         }
     }
 

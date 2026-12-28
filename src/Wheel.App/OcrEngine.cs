@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Wheel.Core;
 using Wheel.Core.Converters;
 using Wheel.Core.Ocr;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -77,7 +78,7 @@ internal static class OcrEngine
         var r = await ProcessRunner.RunAsync(Path.Combine(AppContext.BaseDirectory, "wheel-ocr"), ["--remove-background", input, output], ct);
         if (r.ExitCode == 0 && File.Exists(output))
             return JobResult.Ok(output);
-        try { if (File.Exists(output)) File.Delete(output); } catch (IOException) { }
+        SafeFile.Delete(output);
         return JobResult.Fail($"{Path.GetFileName(input)}: {(r.ErrorTail.Trim().Length > 0 ? r.ErrorTail.Trim() : Tr("couldn't remove the background."))}");
     }
 
@@ -166,7 +167,7 @@ internal static class OcrEngine
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            SafeFile.DeleteFolder(temp);
         }
     }
 
@@ -186,7 +187,7 @@ internal static class OcrEngine
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            SafeFile.DeleteFolder(temp);
         }
     }
 

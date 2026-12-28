@@ -151,7 +151,7 @@ internal sealed class PreviewWindow : Window
             var result = await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
             if (result != DragDropEffects.None) Close();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        catch (Exception ex) // Windows reports drag problems as COM errors
         {
             Log.Write(ex);
         }

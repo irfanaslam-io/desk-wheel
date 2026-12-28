@@ -104,6 +104,32 @@ internal static class SelfTest
         Check("PDF → PNG pages", () => pdf is null ? "no PDF" : Produced(PdfConverter.Run(Opt("pdf.to-png"), [pdf], ImageEngine.WriteRenderedPage), "PNG"));
         Check("PDF rotate", () => pdf is null ? "no PDF" : Produced(PdfConverter.Run(Opt("pdf.rotate"), [pdf], ImageEngine.WriteRenderedPage), "PDF"));
 
+        Check("images → PDF keeps number order (2 before 10)", () =>
+        {
+            foreach (var (name, height) in new[] { ("photo 10.png", 100), ("photo 2.png", 300) })
+            {
+                using var bitmap = new SKBitmap(200, height);
+                using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(Path.Combine(folder, name), data.ToArray());
+            }
+            var made = Wait(ImageEngine.ImagesToPdfAsync([Path.Combine(folder, "photo 10.png"), Path.Combine(folder, "photo 2.png")]));
+            if (Produced(made, "PDF") is { } problem) return problem;
+            var pages = PdfConverter.Run(Opt("pdf.to-png"), [made.Outputs[0]], ImageEngine.WriteRenderedPage).Outputs
+                .SelectMany(o => Directory.Exists(o) ? Directory.GetFiles(o) : [o]).Order(StringComparer.Ordinal).ToList();
+            using var first = pages.Count == 0 ? null : SKBitmap.Decode(pages[0]);
+            // "photo 2" is the tall one.
+            return first is null ? "no pages" : first.Height > first.Width ? null : "photo 10 came first";
+        });
+        Check("old reader pages are deleted, new ones kept", () =>
+        {
+            var reader = Directory.CreateDirectory(Path.Combine(folder, "reader")).FullName;
+            string old = Path.Combine(reader, "self-test-old.html"), recent = Path.Combine(reader, "self-test-new.html");
+            File.WriteAllText(old, ""); File.WriteAllText(recent, "");
+            File.SetLastWriteTimeUtc(old, DateTime.UtcNow.AddDays(-8));
+            JobRunner.DeleteOldReaderPages(reader);
+            return !File.Exists(old) && File.Exists(recent) ? null : "wrong pages deleted";
+        });
+
         // ---- picture tools ----
         var png2 = Path.Combine(folder, "second.png");
         File.Copy(png, png2, overwrite: true);
@@ -312,6 +338,26 @@ internal static class SelfTest
         // ---- JSON ----
         var json = Path.Combine(folder, "sample.json");
         File.WriteAllText(json, "{\"name\":\"Desk Wheel\",\"tools\":[\"convert\",\"view\"],\"free\":true}");
+        Check("settings survive damage and locks", () =>
+        {
+            var home = Path.Combine(Path.GetDirectoryName(json)!, "settings-check");
+            Directory.CreateDirectory(home);
+            var file = Path.Combine(home, "settings.json");
+            var first = AppSettings.Load(home);
+            first.PinnedOptions.Add("img.to-png");
+            first.Save();
+            if (AppSettings.Load(home).PinnedOptions.Count != 1) return "not saved";
+            var good = File.ReadAllText(file);
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+                AppSettings.Load(home).Save();
+            if (File.ReadAllText(file) != good) return "a locked file was replaced by defaults";
+            File.WriteAllText(file, good[..(good.Length / 2)]);
+            AppSettings.Load(home).Save();
+            if (File.ReadAllText(Path.Combine(home, "settings.damaged.json")) != good[..(good.Length / 2)]) return "the damaged file wasn't kept";
+            File.WriteAllText(file, "{\"WatchFolders\":null,\"PinnedOptions\":null}");
+            var empty = AppSettings.Load(home);
+            return empty.WatchFolders is null || empty.PinnedOptions is null ? "null lists" : null;
+        });
         Check("JSON format", () => Produced(Wheel.Core.Json.JsonTools.Format(json), "JSON"));
         Check("JSON viewer page", () => Produced(Wheel.Core.Json.JsonTools.SaveHtml(json), "page"));
         Check("JSON → CSV", () => Produced(Wheel.Core.Json.JsonTools.ToCsv(json), "CSV"));

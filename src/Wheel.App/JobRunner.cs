@@ -8,6 +8,7 @@ using Wheel.Core;
 using Wheel.Core.Converters;
 using Wheel.Core.Markdown;
 using Wheel.Core.Ocr;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -237,10 +238,10 @@ internal sealed class JobRunner
 
             var results = new List<JobResult>();
             if (option.AcceptsMany)
-                results.Add(await Execute(option, paths));
+                results.Add(await ExecuteSafely(option, paths));
             else
                 foreach (var path in paths)
-                    results.Add(await Execute(option, new[] { path }));
+                    results.Add(await ExecuteSafely(option, new[] { path }));
 
             if (option.Id == "pdf.to-txt")
                 await ReadScannedPagesAsync(paths, results);
@@ -279,7 +280,7 @@ internal sealed class JobRunner
         }
         finally
         {
-            if (temp is not null) try { File.Delete(temp); } catch (IOException) { }
+            if (temp is not null) SafeFile.Delete(temp);
         }
     }
 
@@ -297,7 +298,7 @@ internal sealed class JobRunner
             _notifier.Notify(Tr("Can't show Markdown"), Tr("The page files are missing from Desk Wheel's folder. Rebuild Desk Wheel."), error: true);
             return;
         }
-        var folder = Path.Combine(Path.GetTempPath(), "DeskWheel Reader");
+        var folder = ReaderFolder;
         foreach (var path in paths.Take(MaxPagesOpened))
         {
             try
@@ -316,10 +317,20 @@ internal sealed class JobRunner
             _notifier.Notify(Tr("Opened the first 5"), Trf($"{paths.Count} Markdown files selected; select fewer to read the rest."));
     }
 
+    internal static string ReaderFolder => Path.Combine(Path.GetTempPath(), "DeskWheel Reader");
+
+    /// <summary>The pages hold the whole text of the user's files, so they aren't kept for longer than a week.</summary>
+    internal static void DeleteOldReaderPages(string folder)
+    {
+        if (!Directory.Exists(folder)) return;
+        foreach (var page in Directory.EnumerateFiles(folder, "*.html"))
+            if (File.GetLastWriteTimeUtc(page) < DateTime.UtcNow.AddDays(-7)) SafeFile.Delete(page);
+    }
+
     /// <summary>View: each JSON file as a readable page in the browser (self-contained, nothing loaded from the internet).</summary>
     private void ViewJson(IReadOnlyList<string> paths)
     {
-        var folder = Path.Combine(Path.GetTempPath(), "DeskWheel Reader");
+        var folder = ReaderFolder;
         foreach (var path in paths.Take(MaxPagesOpened))
         {
             try
@@ -361,8 +372,9 @@ internal sealed class JobRunner
                 results.Add(JobResult.Ok(output));
                 AppHistory.Record("Converted", output, path, "Text from the image");
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                Log.Write(ex);
                 results.Add(JobResult.Fail($"{Path.GetFileName(path)}: {ex.Message}"));
             }
         }
@@ -399,8 +411,9 @@ internal sealed class JobRunner
                 var text = await OcrEngine.RecognizePdfAsync(pdfs[i]);
                 await File.WriteAllTextAsync(txt, text);
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                Log.Write(ex);
                 results[i] = JobResult.Fail(Trf($"{Path.GetFileName(pdfs[i])} is scanned and its text couldn't be read: {ex.Message}"));
             }
         }
@@ -431,6 +444,17 @@ internal sealed class JobRunner
         catch (Exception ex) when (ex is IOException or InvalidDataException)
         {
             return JobResult.Fail($"{Path.GetFileName(path)}: {ex.Message}");
+        }
+    }
+
+    /// <summary>One file that fails in an unexpected way is reported like any other; the files after it still run.</summary>
+    private static async Task<JobResult> ExecuteSafely(WheelOption option, IReadOnlyList<string> paths)
+    {
+        try { return await Execute(option, paths); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Write(ex);
+            return JobResult.Fail($"{Path.GetFileName(paths[0])}: {ex.Message}");
         }
     }
 
@@ -482,7 +506,6 @@ internal sealed class JobRunner
         OutputsWritten?.Invoke(results.SelectMany(r => r.Outputs).ToList());
         for (var i = 0; i < results.Count; i++)
         {
-            if (!results[i].Success) continue;
             string? source = option.AcceptsMany
                 ? (paths.Count == 1 ? paths[0] : null)
                 : (i < paths.Count ? paths[i] : null);

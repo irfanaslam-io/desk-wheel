@@ -22,7 +22,16 @@ internal static class Log
     }
 
     /// <summary>Always recorded (even without --debug): which build started, and when.</summary>
-    public static void Startup(string message) => Append($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}");
+    public static void Startup(string message)
+    {
+        try
+        {
+            // Over 1 MB it starts again, keeping the last one.
+            if (new FileInfo(FilePath) is { Exists: true, Length: > 1_000_000 }) File.Move(FilePath, FilePath + ".old", overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        Append($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {message}");
+    }
 
     public static void Write(Exception ex)
     {

@@ -16,6 +16,7 @@ using Wheel.Core;
 using Wheel.Core.Capture;
 using Wheel.Core.Converters;
 using Wheel.Core.Screen;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -449,7 +450,7 @@ internal sealed class ScreenTools
     private static void Delete(string? path)
     {
         if (path is null) return;
-        try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        SafeFile.Delete(path);
     }
 
     /// <summary>A running ffmpeg recording. Stopped by sending "q", as if pressed in its terminal.</summary>

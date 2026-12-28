@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Converters;
 
@@ -298,6 +299,6 @@ public static class FfmpegConverter
 
     private static void TryDelete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+        SafeFile.Delete(path);
     }
 }

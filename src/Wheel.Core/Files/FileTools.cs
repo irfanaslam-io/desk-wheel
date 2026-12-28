@@ -151,7 +151,12 @@ public static class FileTools
                 var start = 0;
                 if (header is null) header = lines[0];
                 else if (lines[0].Trim() == header.Trim()) start = 1;
-                foreach (var line in lines.Skip(start).Where(l => l.Length > 0)) sb.Append(line).Append("\r\n");
+                var inQuotes = false; // an empty line inside a quoted cell is part of the cell
+                foreach (var line in lines.Skip(start))
+                {
+                    if (line.Length > 0 || inQuotes) sb.Append(line).Append("\r\n");
+                    if (line.Count(c => c == '"') % 2 != 0) inQuotes = !inQuotes;
+                }
             }
         }
         else
@@ -178,7 +183,18 @@ public static class FileTools
         var text = File.ReadAllText(path);
         var rows = ParseCsv(text);
         if (rows.Count < 2) return JobResult.Fail(Trf($"{Path.GetFileName(path)} needs a header row and at least one row of data."));
-        var header = rows[0].Select((h, i) => string.IsNullOrWhiteSpace(h) ? $"column{i + 1}" : h.Trim()).ToList();
+        // As many names as the widest row, each different, or values would be lost: "phone", "phone" → "phone", "phone 2".
+        var header = Enumerable.Range(0, rows.Max(r => r.Count))
+            .Select(i => i < rows[0].Count && !string.IsNullOrWhiteSpace(rows[0][i]) ? rows[0][i].Trim() : $"column{i + 1}").ToList();
+        var used = header.ToHashSet(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < header.Count; i++)
+        {
+            if (seen.Add(header[i])) continue;
+            var n = 2;
+            while (!used.Add($"{header[i]} {n}")) n++;
+            seen.Add(header[i] = $"{header[i]} {n}");
+        }
         var output = OutputPaths.Beside(path, ".json");
         using (var stream = File.Create(output))
         using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
@@ -283,7 +299,7 @@ public static class FileTools
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Xml.XmlException or UnauthorizedAccessException)
         {
-            try { File.Delete(output); } catch (IOException) { }
+            SafeFile.Delete(output);
             return JobResult.Fail(Trf($"Couldn't clean {Path.GetFileName(path)}: {ex.Message}"));
         }
     }

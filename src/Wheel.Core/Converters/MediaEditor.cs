@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Converters;
 
@@ -300,7 +301,7 @@ public static partial class MediaEditor
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(temp);
         }
     }
 
@@ -332,6 +333,6 @@ public static partial class MediaEditor
 
     private static void TryDelete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+        SafeFile.Delete(path);
     }
 }

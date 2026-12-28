@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Converters;
 
@@ -305,9 +306,7 @@ public static class MicrosoftOffice
         }
         finally
         {
-            try { Directory.Delete(work, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            SafeFile.DeleteFolder(work);
         }
     }
 

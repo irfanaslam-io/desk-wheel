@@ -207,10 +207,10 @@ public static class JsonTools
             .Replace("{{TITLE}}", WebUtility.HtmlEncode(name))
             .Replace("{{SIZE}}", Size(info.Length))
             .Replace("{{TREE}}", info.Length <= MaxTreeBytes ? "true" : "false")
+            .Replace("{{ERROR}}", JsonSerializer.Serialize(error).Replace("<", "\\u003c"))
             // Inside <script type="application/json">: "<" can only occur within strings, so escaping it is safe
             // and stops a "</script>" in the data from ending the block.
-            .Replace("{{DATA}}", data.Replace("<", "\\u003c"))
-            .Replace("{{ERROR}}", JsonSerializer.Serialize(error).Replace("<", "\\u003c"));
+            .Replace("{{DATA}}", data.Replace("<", "\\u003c")); // last, so a "{{...}}" in the file is left alone
     }
 
     /// <summary>"View": the page written to a temporary file (the same one each time for the same source).</summary>

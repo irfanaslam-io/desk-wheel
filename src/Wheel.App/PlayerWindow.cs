@@ -20,6 +20,7 @@ using LibVLCSharp.Shared;
 using Wheel.App.Platform;
 using Wheel.Core;
 using Wheel.Core.Converters;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -948,8 +949,7 @@ internal static class PlayerMemory
         _recent = list;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(RecentFile)!);
-            File.WriteAllText(RecentFile, JsonSerializer.Serialize(list));
+            SafeFile.WriteAllText(RecentFile, JsonSerializer.Serialize(list));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write(ex); }
     }
@@ -971,8 +971,7 @@ internal static class PlayerMemory
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(File_)!);
-            File.WriteAllText(File_, JsonSerializer.Serialize(Positions));
+            SafeFile.WriteAllText(File_, JsonSerializer.Serialize(Positions));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Write(ex); }
     }

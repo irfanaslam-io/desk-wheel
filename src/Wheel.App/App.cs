@@ -11,6 +11,7 @@ using SkiaSharp;
 using Wheel.App.Platform;
 using Wheel.Core;
 using Wheel.Core.Capture;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -160,10 +161,11 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         {
             try
             {
+                await System.Threading.Tasks.Task.Run(() => JobRunner.DeleteOldReaderPages(JobRunner.ReaderFolder));
                 await Usage.FlushAsync();
                 if (_updater is not null) await _updater.CheckInBackgroundAsync();
             }
-            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or IOException) { Log.Write(ex); }
+            catch (Exception ex) { Log.Write(ex); } // background work nobody asked for must never close the app
         }
         Avalonia.Threading.DispatcherTimer.RunOnce(Housekeeping, TimeSpan.FromSeconds(15));
         _housekeeping = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
@@ -358,7 +360,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         }
         finally
         {
-            try { File.Delete(frozen.Picture); } catch (IOException) { }
+            SafeFile.Delete(frozen.Picture);
         }
         if (result is null) return;
 
@@ -643,7 +645,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         }
         finally
         {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            SafeFile.Delete(temp);
             if (_settings.ShowButton) _button?.Show();
             _capturing = false;
         }

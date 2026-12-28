@@ -1,3 +1,4 @@
+using Wheel.Core.Files;
 namespace Wheel.Core.Converters;
 
 /// <summary>
@@ -118,9 +119,7 @@ public static class OfficeConverter
         }
         finally
         {
-            try { Directory.Delete(work, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            SafeFile.DeleteFolder(work);
         }
     }
 }

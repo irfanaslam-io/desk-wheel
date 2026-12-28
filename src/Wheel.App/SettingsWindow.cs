@@ -86,7 +86,7 @@ internal sealed class SettingsWindow : Window
             Children =
             {
                 Ui.Caption(Trf($"Version {version}"), wrap: false),
-                Ui.Caption(Tr("Free for individuals and small businesses"), wrap: false),
+                Ui.Caption(Tr("Free for individuals and small businesses")),
                 new Border { Height = 1, Background = Ui.Line, Margin = new Thickness(0, 8, 0, 6) },
                 FooterLink(Trf($"Powered by {Brand.PoweredBy}"), Brand.Website, Trf($"Open {Brand.Website}")),
                 FooterLink(Trf($"Support: {Brand.SupportEmail}"), Links.SupportMailto(version), Trf($"Email {Brand.SupportEmail}")),

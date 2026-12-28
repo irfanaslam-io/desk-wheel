@@ -237,7 +237,7 @@ internal sealed class HistoryWindow : Window
             {
                 await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+            catch (Exception ex) // Windows reports drag problems as COM errors
             {
                 Log.Write(ex);
             }

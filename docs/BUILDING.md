@@ -59,7 +59,7 @@ tests/Wheel.Core.Tests  dependency-free test runner (dotnet run)
 
 ## What has been verified
 
-- **Core:** 85 tests pass with .NET 10.
+- **Core:** 149 tests pass with .NET 10. Known defects and what is still open: [QUALITY.md](QUALITY.md).
   - Option rules, including which formats each platform can offer.
   - Output naming.
   - SRT/VTT and ZIP/TAR.GZ/GZ round trips, including zip-slip protection.

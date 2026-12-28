@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Telemetry;
 
@@ -64,7 +65,7 @@ public sealed partial class UsageStats
                 var lines = File.Exists(_queueFile) ? File.ReadAllLines(_queueFile).ToList() : new List<string>();
                 lines.Add(line);
                 if (lines.Count > MaxQueued) lines = lines[^MaxQueued..];
-                File.WriteAllLines(_queueFile, lines);
+                SafeFile.WriteAllText(_queueFile, string.Join('\n', lines) + '\n');
             }
         }
         catch (IOException) { }
@@ -79,13 +80,13 @@ public sealed partial class UsageStats
         lock (_lock)
         {
             try { lines = File.Exists(_queueFile) ? File.ReadAllLines(_queueFile).Where(l => l.Length > 0).ToList() : new(); }
-            catch (IOException) { return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
         }
         var sent = 0;
         foreach (var batch in lines.Chunk(BatchSize))
         {
             bool ok;
-            try { ok = await post(Endpoint(), Payload(batch)); }
+            try { ok = !batch.Any(l => Event(l) is not null) || await post(Endpoint(), Payload(batch)); }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { ok = false; }
             if (!ok) break;
             sent += batch.Length;
@@ -96,9 +97,9 @@ public sealed partial class UsageStats
             try
             {
                 var now = File.Exists(_queueFile) ? File.ReadAllLines(_queueFile).Where(l => l.Length > 0).ToList() : new();
-                File.WriteAllLines(_queueFile, now.Skip(Math.Min(sent, now.Count)));
+                SafeFile.WriteAllText(_queueFile, string.Join('\n', now.Skip(sent)));
             }
-            catch (IOException) { }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
     }
 
@@ -107,7 +108,7 @@ public sealed partial class UsageStats
     {
         lock (_lock)
         {
-            try { File.Delete(_queueFile); } catch (IOException) { }
+            SafeFile.Delete(_queueFile);
         }
     }
 
@@ -116,12 +117,19 @@ public sealed partial class UsageStats
         lock (_lock)
         {
             try { return File.Exists(_queueFile) ? File.ReadAllLines(_queueFile).Count(l => l.Length > 0) : 0; }
-            catch (IOException) { return 0; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return 0; }
         }
     }
 
     public string Endpoint() =>
         $"https://www.google-analytics.com/mp/collect?measurement_id={Uri.EscapeDataString(_measurementId)}&api_secret={Uri.EscapeDataString(_apiSecret)}";
+
+    /// <summary>One queued line, or null when it's damaged (the computer lost power while it was written).</summary>
+    private static JsonObject? Event(string line)
+    {
+        try { return JsonNode.Parse(line) is JsonObject e && e["name"] is JsonValue ? e : null; }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or ArgumentException) { return null; }
+    }
 
     /// <summary>The request body for a batch of queued lines.</summary>
     public string Payload(IEnumerable<string> lines)
@@ -130,13 +138,13 @@ public sealed partial class UsageStats
         long? first = null;
         foreach (var line in lines)
         {
-            if (JsonNode.Parse(line) is not JsonObject e) continue;
-            first ??= e["ts"]?.GetValue<long>();
+            if (Event(line) is not { } e) continue;
+            if (e["ts"] is JsonValue v && v.TryGetValue<long>(out var ts)) first ??= ts;
             e.Remove("ts");
             events.Add(e);
         }
         var body = new JsonObject { ["client_id"] = _clientId, ["non_personalized_ads"] = true, ["events"] = events };
-        if (first is { } ts) body["timestamp_micros"] = ts;
+        if (first is { } at) body["timestamp_micros"] = at;
         return body.ToJsonString();
     }
 

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using SkiaSharp;
 using Wheel.Core;
 using Wheel.Core.Converters;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -37,7 +38,7 @@ internal static class ImageEngine
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(temp);
         }
     });
 
@@ -179,7 +180,7 @@ internal static class ImageEngine
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(temp);
         }
     });
 
@@ -284,7 +285,7 @@ internal static class ImageEngine
         finally
         {
             foreach (var p in pictures) p.Dispose();
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(temp);
         }
     });
 
@@ -391,7 +392,7 @@ internal static class ImageEngine
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or DllNotFoundException)
         {
-            try { File.Delete(output); } catch (IOException) { }
+            SafeFile.Delete(output);
             return JobResult.Fail(Trf($"Couldn't make the copy of {Path.GetFileName(input)}: {ex.Message}"));
         }
     });
@@ -475,7 +476,7 @@ internal static class ImageEngine
         string? output = null;
         try
         {
-            var ordered = inputs.OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase).ToList();
+            var ordered = inputs.OrderBy(Path.GetFileName, NaturalComparer.Instance).ToList(); // photo 2 before photo 10
             output = ordered.Count == 1
                 ? OutputPaths.Beside(ordered[0], ".pdf")
                 : OutputPaths.Unique(Path.Combine(OutputPaths.FolderFor(ordered[0]), "Images.pdf"));
@@ -500,12 +501,12 @@ internal static class ImageEngine
         catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException
                                    or UnauthorizedAccessException or ExternalException or ArgumentException)
         {
-            if (output is not null) try { File.Delete(output); } catch (IOException) { }
+            if (output is not null) SafeFile.Delete(output);
             return JobResult.Fail(ex.Message);
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(temp);
         }
     });
 
@@ -526,7 +527,7 @@ internal static class ImageEngine
         var temp = Path.Combine(Path.GetTempPath(), "wheel-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(temp);
         try { return await DecodeAsync(path, temp); }
-        finally { try { Directory.Delete(temp, recursive: true); } catch (IOException) { } }
+        finally { SafeFile.DeleteFolder(temp); }
     }
 
     /// <summary>Saves an edited image as PNG or JPG (by extension).</summary>
@@ -755,7 +756,7 @@ internal static class ImageEngine
         }
         catch
         {
-            try { File.Delete(path); } catch (IOException) { }
+            SafeFile.Delete(path);
             throw;
         }
     }

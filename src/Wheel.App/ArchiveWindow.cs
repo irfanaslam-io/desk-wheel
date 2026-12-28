@@ -14,6 +14,7 @@ using Wheel.App.Platform;
 using Wheel.Core;
 using Wheel.Core.Converters;
 using Wheel.Core.Disk;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -90,7 +91,7 @@ internal sealed class ArchiveWindow : Window
         Opened += (_, _) => _ = LoadAsync();
         Closed += (_, _) =>
         {
-            if (_tempFolder is not null) try { Directory.Delete(_tempFolder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (_tempFolder is not null) SafeFile.DeleteFolder(_tempFolder);
         };
     }
 
@@ -322,11 +323,11 @@ internal sealed class ArchiveWindow : Window
     private async Task<IReadOnlyList<string>?> RunAsync(IReadOnlyList<Entry> entries, string folder, string doing)
     {
         _status.Text = doing;
+        // Folders keep their place: extracting "a/b" from inside folder "a" makes "b" in the target.
+        var temp = _folder.Length == 0 ? folder : Path.Combine(Path.GetTempPath(), "wheel-x-" + Guid.NewGuid().ToString("N"));
         try
         {
             var paths = entries.Select(e => e.Path).ToList();
-            // Folders keep their place: extracting "a/b" from inside folder "a" makes "b" in the target.
-            var temp = _folder.Length == 0 ? folder : Path.Combine(Path.GetTempPath(), "wheel-x-" + Guid.NewGuid().ToString("N"));
             var written = await Task.Run(() => ArchiveConverter.ExtractSome(_archive, paths, temp, _password));
             if (_folder.Length > 0)
             {
@@ -341,7 +342,6 @@ internal sealed class ArchiveWindow : Window
                     File.Move(file, target);
                     moved.Add(target);
                 }
-                try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
                 written = moved;
             }
             _status.Text = "";
@@ -358,6 +358,10 @@ internal sealed class ArchiveWindow : Window
             Log.Write(ex);
             _status.Text = Trf($"Couldn't extract: {ex.Message}");
             return null;
+        }
+        finally
+        {
+            if (temp != folder) SafeFile.DeleteFolder(temp); // also after a wrong password or a full disk
         }
     }
 
@@ -382,7 +386,7 @@ internal sealed class ArchiveWindow : Window
         var data = new DataObject();
         data.Set(DataFormats.Files, items);
         try { await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy); }
-        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException) { Log.Write(ex); }
+        catch (Exception ex) { Log.Write(ex); } // Windows reports drag problems as COM errors
     }
 
     private void OnKey(object? sender, KeyEventArgs e)

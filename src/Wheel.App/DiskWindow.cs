@@ -459,7 +459,7 @@ internal sealed class DiskWindow : Window
             var data = new DataObject();
             data.Set(DragFormat, "items");
             try { await DragDrop.DoDragDrop(e, data, DragDropEffects.Move); }
-            catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException) { Log.Write(ex); }
+            catch (Exception ex) { Log.Write(ex); } // Windows reports drag problems as COM errors
         };
         Paint(row, node);
         return row;

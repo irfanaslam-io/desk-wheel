@@ -35,8 +35,10 @@ public static class WatchDecider
         // Downloads still in progress, and editors' temporary files.
         var ext = Path.GetExtension(path).ToLowerInvariant();
         if (ext is ".crdownload" or ".part" or ".download" or ".tmp" or ".partial") return false;
-        // Wheel's own outputs: "photo (compressed).jpg", "photo (1).webp".
-        if (OutputPaths.StemOf(path).EndsWith(')')) return false;
+        // Wheel's own outputs: "photo (compressed).jpg", "photo (compressed) (1).jpg". Only a number, "photo (1).jpg",
+        // is how browsers name a second download: that's a new file (Wheel's own ones are in madeByWheel).
+        var stem = System.Text.RegularExpressions.Regex.Replace(OutputPaths.StemOf(path), @"( \([0-9]+\))+$", "");
+        if (stem.EndsWith(')')) return false;
         var mode = option.Mode;
         return OptionRegistry.GetOptions(mode, [path], caps).Any(o => o.Id == option.Id);
     }
