@@ -48,6 +48,8 @@ internal sealed class WheelWindow : Window
     private IReadOnlyList<WheelOption> _options = Array.Empty<WheelOption>(); // the segments on the current page
     private int _page;
     private readonly DispatcherTimer _pageFlip = new() { Interval = TimeSpan.FromMilliseconds(650) };
+    private readonly DispatcherTimer _dragKeys = new() { Interval = TimeSpan.FromMilliseconds(30) };
+    private bool _spaceWasDown;
 
     /// <summary>Option ids pinned to the front of their wheel. Set by the app from settings.</summary>
     public Func<IReadOnlyList<string>> Pinned { get; set; } = () => Array.Empty<string>();
@@ -147,7 +149,8 @@ internal sealed class WheelWindow : Window
             if (_hover is int h && h < _options.Count && _options[h].Engine == EngineKind.Navigation)
                 Navigate(_options[h].Id);
         };
-        Closed += (_, _) => { _watch.Stop(); _leaveTimer.Stop(); _pageFlip.Stop(); };
+        _dragKeys.Tick += PollDragKeys;
+        Closed += (_, _) => { _watch.Stop(); _leaveTimer.Stop(); _pageFlip.Stop(); _dragKeys.Stop(); };
 
         Render();
     }
@@ -166,6 +169,7 @@ internal sealed class WheelWindow : Window
                 ChooseAt(HitTest(point));
         };
         KeyDown += OnKeyDown;
+        KeyUp += (_, e) => { if (e.Key == Key.Space) _spaceWasDown = false; };
         Deactivated += (_, _) => CloseWheel(); // clicked somewhere else
     }
 
@@ -173,6 +177,7 @@ internal sealed class WheelWindow : Window
     private void ContinueWithClicks()
     {
         _clickMode = true;
+        _dragKeys.Stop();
         _watch.Stop();
         _leaveTimer.Stop();
         _pageFlip.Stop();
@@ -207,6 +212,11 @@ internal sealed class WheelWindow : Window
             y = Math.Max(area.Y, Math.Min(y, area.Bottom - size));
         }
         Position = new PixelPoint(x, y);
+        if (!_clickMode)
+        {
+            _spaceWasDown = _platform.IsSpaceDown(); // a key already held must be released before switching
+            _dragKeys.Start();
+        }
         Show();
 
         if (_clickMode)
@@ -231,6 +241,7 @@ internal sealed class WheelWindow : Window
     {
         if (mode == _mode) return;
         _mode = mode;
+        _pageFlip.Stop();
         _hover = null;
         _page = 0;
         Render();
@@ -240,6 +251,7 @@ internal sealed class WheelWindow : Window
     {
         if (_closing) return;
         _closing = true;
+        _dragKeys.Stop();
         _watch.Stop();
         _leaveTimer.Stop();
         Close();
@@ -249,6 +261,24 @@ internal sealed class WheelWindow : Window
 
     private bool _leaveArmed;
     private bool _justSwitched; // the pointer may land on the link back: don't bounce until it moves to another segment
+
+    private void PollDragKeys(object? sender, EventArgs e)
+    {
+        var down = _platform.IsSpaceDown();
+        var pressed = down && !_spaceWasDown;
+        _spaceWasDown = down;
+        if (!pressed || _closing || _clickMode || _paths.Count == 0 || !_platform.IsPrimaryButtonDown()) return;
+
+        var cursor = _platform.CursorPixel(Screens);
+        var point = new Point((cursor.X - Position.X) / RenderScaling, (cursor.Y - Position.Y) / RenderScaling);
+        var dx = point.X - Centre;
+        var dy = point.Y - Centre;
+        if (dx * dx + dy * dy > (OuterRadius + 4) * (OuterRadius + 4)) return;
+
+        _justSwitched = true; // don't immediately hover-navigate back on the newly drawn wheel
+        SetMode(NextMode());
+        SetHover(HitTest(point));
+    }
 
     private void OnDragOver(object? sender, DragEventArgs e)
     {
@@ -353,6 +383,13 @@ internal sealed class WheelWindow : Window
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
+        {
+            if (!_spaceWasDown) _ = SwitchToAsync(NextMode());
+            _spaceWasDown = true;
+            e.Handled = true;
+            return;
+        }
         if (_platform.ModeForKey(e.Key) is { } mode)
         {
             _ = SwitchToAsync(mode);
@@ -434,7 +471,8 @@ internal sealed class WheelWindow : Window
     private WheelMode NextMode()
     {
         var i = Array.IndexOf(Cycle, _mode);
-        return Cycle[(i + 1) % Cycle.Length];
+        var next = Cycle[(i + 1) % Cycle.Length];
+        return _paths.Count > 0 && next == WheelMode.Capture ? WheelMode.Convert : next;
     }
 
     private static IBrush AccentFor(WheelMode mode) => mode switch
@@ -512,6 +550,7 @@ internal sealed class WheelWindow : Window
         var dots = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, IsHitTestVisible = false };
         foreach (var m in Cycle)
         {
+            if (_paths.Count > 0 && m == WheelMode.Capture && _mode != WheelMode.Capture) continue;
             var available = true;
             dots.Children.Add(new Ellipse
             {
@@ -523,6 +562,12 @@ internal sealed class WheelWindow : Window
         }
         dots.Measure(Size.Infinity);
         Place(dots, Centre - dots.DesiredSize.Width / 2, Centre + 36);
+
+        // Keep the shortcut visible even while the centre shows the hovered tool's description.
+        var shortcut = Text(Tr("Space: next wheel"), 10, FontWeight.Normal, TextQuiet);
+        shortcut.Width = 128;
+        shortcut.TextAlignment = TextAlignment.Center;
+        Place(shortcut, Centre - 64, Centre + 51);
 
         if (_hover is int h && _options.Count > 0)
             _hint.Text = Tr(_options[h].Hint);

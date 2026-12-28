@@ -26,7 +26,7 @@ Everything Desk Wheel can do, and how. New here? Start with [Getting started](..
 
 1. **Drop a file on the orange button** at the edge of your screen. The wheel opens around it. Keep dragging onto a segment, such as JPG, and let go. For Compress, Size… and the other tools, rest on **Tools ›** for a moment and the Tools wheel opens; or let go on it, then click what you want.
 2. **Or select files and click the button**, or press **⌥ Space** on Mac / **Ctrl+Shift+Space** on Windows. Then click a segment.
-3. **Click the wheel's centre** (or right-click anywhere on it) to go to the next wheel: Screenshot → Convert → Tools → Actions → Screenshot. Convert, Tools and Actions work on the files selected in Finder / Explorer. Esc or clicking outside the wheel closes it.
+3. **Press Space** to change wheels, including while holding a file over the wheel: **Convert → Tools → Actions → Convert**. Keep holding the mouse button, press Space to reach Tools, then drop on **Size…** to resize a picture. Each press changes once; holding Space doesn't keep changing. In click mode, the centre also changes wheels. With no files selected, the cycle includes Screenshot. Convert, Tools and Actions work on the files selected in Finder / Explorer. Esc or clicking outside the wheel closes it.
 4. **Select a folder** to work on the files inside it: a folder of photos gets the image conversions and tools for every photo in it (not sub-folders). ZIP and the actions use the folder itself.
 5. **Drag the button** to move it anywhere; the position is remembered.
 

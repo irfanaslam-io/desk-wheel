@@ -91,6 +91,7 @@ The [user guide](docs/USER-GUIDE.md) covers every tool in detail.
 | Action | Windows | Mac |
 | --- | --- | --- |
 | Open the wheel at the pointer | Ctrl+Shift+Space | ⌥ Space |
+| Next wheel while dragging a file over it | Space | Space |
 | Screenshot: area | Alt+Shift+1 | ⌥⇧1 |
 | Screenshot: window | Alt+Shift+2 | ⌥⇧2 |
 | Screenshot: full screen | Alt+Shift+3 | ⌥⇧3 |

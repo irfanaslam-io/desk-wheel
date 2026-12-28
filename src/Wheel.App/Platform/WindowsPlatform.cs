@@ -478,6 +478,8 @@ internal sealed partial class WindowsPlatform : IPlatform
         return (GetAsyncKeyState(vk) & 0x8000) != 0;
     }
 
+    public bool IsSpaceDown() => (GetAsyncKeyState(0x20) & 0x8000) != 0; // VK_SPACE
+
     /// <summary>Avalonia on Windows is per-monitor DPI aware, so physical pixels match Window.Position.</summary>
     public PixelPoint CursorPixel(Screens screens)
     {

@@ -95,6 +95,9 @@ internal interface IPlatform : IDisposable
     /// <summary>True while the primary mouse button is physically held (i.e. mid-drag).</summary>
     bool IsPrimaryButtonDown();
 
+    /// <summary>Physical Space state, read only while the drag wheel is open (it never takes focus).</summary>
+    bool IsSpaceDown();
+
     /// <summary>Debug detail: each mouse-state source, so --debug output shows which one sees the drag.</summary>
     string DescribeInput();
 

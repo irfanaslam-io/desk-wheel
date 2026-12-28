@@ -88,6 +88,7 @@ internal sealed partial class MacPlatform : IPlatform
     [DllImport(CoreGraphics)] private static extern ulong CGEventGetFlags(IntPtr cgEvent);
     [DllImport(CoreGraphics)] private static extern long CGEventGetIntegerValueField(IntPtr cgEvent, uint field);
     [DllImport(CoreGraphics)] [return: MarshalAs(UnmanagedType.I1)] private static extern bool CGEventSourceButtonState(int stateId, uint button);
+    [DllImport(CoreGraphics)] [return: MarshalAs(UnmanagedType.I1)] private static extern bool CGEventSourceKeyState(int stateId, ushort key);
     [DllImport(CoreGraphics)] private static extern IntPtr CGEventCreate(IntPtr source);
     [DllImport(CoreGraphics)] private static extern CGPoint CGEventGetLocation(IntPtr cgEvent);
     [DllImport(CoreGraphics)] [return: MarshalAs(UnmanagedType.I1)] private static extern bool CGPreflightListenEventAccess();
@@ -357,6 +358,8 @@ internal sealed partial class MacPlatform : IPlatform
         _mouseDownSeen || (PressedMouseButtons() & 1) != 0
         || CGEventSourceButtonState(HidSystemState, LeftMouseButton)
         || CGEventSourceButtonState(CombinedSessionState, LeftMouseButton);
+
+    public bool IsSpaceDown() => CGEventSourceKeyState(CombinedSessionState, (ushort)SpaceKeyCode);
 
     public string DescribeInput() =>
         $"tap={_mouseDownSeen}, dragging={_draggingSeen}, NSEvent={(PressedMouseButtons() & 1) != 0}, " +
