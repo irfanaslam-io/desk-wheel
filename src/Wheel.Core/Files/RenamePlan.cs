@@ -61,12 +61,12 @@ public static class RenamePlan
 
             var to = Path.Combine(folder, name + ext);
             string? problem = null;
-            if (name.Length == 0) problem = "The new name is empty";
-            else if (name.IndexOfAny(Invalid) >= 0) problem = "Names can't contain / \\ : * ? \" < > |";
-            else if (name.StartsWith('.')) problem = "The name would hide the file";
-            else if (!taken.Add(to)) problem = "Another file would get the same name";
+            if (name.Length == 0) problem = Tr("The new name is empty");
+            else if (name.IndexOfAny(Invalid) >= 0) problem = Tr("Names can't contain / \\ : * ? \" < > |");
+            else if (name.StartsWith('.')) problem = Tr("The name would hide the file");
+            else if (!taken.Add(to)) problem = Tr("Another file would get the same name");
             else if (!string.Equals(from, to, StringComparison.OrdinalIgnoreCase) && (File.Exists(to) || Directory.Exists(to)))
-                problem = "A file with that name already exists";
+                problem = Tr("A file with that name already exists");
             items.Add(new RenameItem(from, problem is null ? to : from, problem));
         }
         return items;

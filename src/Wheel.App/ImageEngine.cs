@@ -66,7 +66,7 @@ internal static class ImageEngine
             {
                 case "img.compress":
                     quality = 70;
-                    extension = ".jpg";
+                    extension = HasTransparency(bitmap) ? ".webp" : ".jpg"; // JPG can't hold transparency
                     break;
                 case "img.resize-half":
                     Replace(ref bitmap, Half(bitmap));
@@ -111,6 +111,11 @@ internal static class ImageEngine
 
             var output = OutputPaths.Beside(input, extension, Suffixes.For(option));
             await SaveAsync(bitmap, output, quality, temp);
+            if (option.Id == "img.compress" && new FileInfo(output).Length >= new FileInfo(input).Length * 0.97)
+            {
+                File.Delete(output);
+                return JobResult.Fail(Trf($"{Path.GetFileName(input)} is already as small as it gets."));
+            }
             return JobResult.Ok(output);
         }
         finally
@@ -274,7 +279,7 @@ internal static class ImageEngine
         }
         catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException or UnauthorizedAccessException or ArgumentException or OutOfMemoryException)
         {
-            return JobResult.Fail(ex is OutOfMemoryException ? "The pictures are too big to combine." : ex.Message);
+            return JobResult.Fail(ex is OutOfMemoryException ? Tr("The pictures are too big to combine.") : ex.Message);
         }
         finally
         {
@@ -387,7 +392,7 @@ internal static class ImageEngine
         catch (Exception ex) when (ex is IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or DllNotFoundException)
         {
             try { File.Delete(output); } catch (IOException) { }
-            return JobResult.Fail($"Couldn't make the copy of {Path.GetFileName(input)}: {ex.Message}");
+            return JobResult.Fail(Trf($"Couldn't make the copy of {Path.GetFileName(input)}: {ex.Message}"));
         }
     });
 
@@ -507,7 +512,7 @@ internal static class ImageEngine
     /// <summary>Re-saves a PNG screenshot as JPG (Settings → screenshot format) and deletes the PNG.</summary>
     public static string ConvertCaptureToJpg(string png)
     {
-        using var bitmap = TryDecode(png) ?? throw new IOException("Couldn't read the screenshot.");
+        using var bitmap = TryDecode(png) ?? throw new IOException(Tr("Couldn't read the screenshot."));
         var jpg = OutputPaths.Unique(Path.ChangeExtension(png, ".jpg"));
         using (var flat = OnWhite(bitmap))
             Encode(flat, SKEncodedImageFormat.Jpeg, Math.Clamp(Quality, 50, 100), jpg);
@@ -554,7 +559,7 @@ internal static class ImageEngine
                 await Check(ProcessRunner.RunAsync(ffmpeg, ["-hide_banner", "-loglevel", "error", "-y", "-i", input, "-frames:v", "1", png]));
             decoded = File.Exists(png) ? TryDecode(png) : null;
         }
-        return decoded ?? throw new NotSupportedException("Can't read this image.");
+        return decoded ?? throw new NotSupportedException(Tr("Can't read this image."));
     }
 
     private static SKBitmap? TryDecode(string path)
@@ -684,6 +689,14 @@ internal static class ImageEngine
         return dst;
     }
 
+    private static bool HasTransparency(SKBitmap bitmap)
+    {
+        var pixels = bitmap.GetPixelSpan(); // RGBA, like every decoded picture here
+        for (var i = 3; i < pixels.Length; i += 4)
+            if (pixels[i] != 255) return true;
+        return false;
+    }
+
     private static SKBitmap NewBitmap(int width, int height) =>
         new(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
 
@@ -714,7 +727,7 @@ internal static class ImageEngine
         if (OperatingSystem.IsMacOS() && File.Exists(Sips))
         {
             var format = ext switch { ".tif" or ".tiff" => "tiff", ".heic" or ".heif" => "heic", ".gif" => "gif", ".bmp" => "bmp", _ => null }
-                         ?? throw new NotSupportedException($"Can't write {ext} images.");
+                         ?? throw new NotSupportedException(Trf($"Can't write {ext} images."));
             await Check(ProcessRunner.RunAsync(Sips, ["-s", "format", format, png, "--out", output]));
         }
         else if (FfmpegConverter.Locate() is { } ffmpeg && ext is ".tif" or ".tiff" or ".gif" or ".bmp")
@@ -723,18 +736,18 @@ internal static class ImageEngine
         }
         else
         {
-            throw new NotSupportedException($"Writing {ext.TrimStart('.').ToUpperInvariant()} needs ffmpeg on this computer.");
+            throw new NotSupportedException(Trf($"Writing {ext.TrimStart('.').ToUpperInvariant()} needs ffmpeg on this computer."));
         }
 
         if (!File.Exists(output) || new FileInfo(output).Length == 0)
-            throw new IOException($"Couldn't write {Path.GetFileName(output)}.");
+            throw new IOException(Trf($"Couldn't write {Path.GetFileName(output)}."));
     }
 
     private static void Encode(SKBitmap bitmap, SKEncodedImageFormat format, int quality, string path)
     {
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(format, quality)
-                         ?? throw new NotSupportedException($"This build can't write {format} images.");
+                         ?? throw new NotSupportedException(Trf($"This build can't write {format} images."));
         try
         {
             using var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write);
@@ -802,16 +815,16 @@ internal static class ImageEngine
     {
         var r = await run;
         if (r.ExitCode != 0)
-            throw new IOException(string.IsNullOrWhiteSpace(r.ErrorTail) ? "The image helper failed." : r.ErrorTail.Trim());
+            throw new IOException(string.IsNullOrWhiteSpace(r.ErrorTail) ? Tr("The image helper failed.") : r.ErrorTail.Trim());
     }
 
     private static string Friendly(Exception ex, string input)
     {
         var ext = Path.GetExtension(input).ToLowerInvariant();
         if (ex is NotSupportedException && ext is ".heic" or ".heif" && OperatingSystem.IsWindows())
-            return "Reading HEIC on Windows needs ffmpeg. Run: winget install Gyan.FFmpeg";
-        if (ex is NotSupportedException && ex.Message.StartsWith("Can't read", StringComparison.Ordinal))
-            return $"This image looks damaged or isn't really a {ext.TrimStart('.').ToUpperInvariant()} file.";
+            return Tr("Reading HEIC on Windows needs ffmpeg. Run: winget install Gyan.FFmpeg");
+        if (ex is NotSupportedException && Lang.English(ex.Message).StartsWith("Can't read", StringComparison.Ordinal))
+            return Trf($"This image looks damaged or isn't really a {ext.TrimStart('.').ToUpperInvariant()} file.");
         return ex.Message;
     }
 }

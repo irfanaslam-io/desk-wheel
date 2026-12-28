@@ -9,10 +9,10 @@ public static class PageSpec
     /// <summary>The page indexes (0-based) in the order typed, or an explanation of what's wrong.</summary>
     public static (IReadOnlyList<int>? Pages, string? Problem) Parse(string text, int pageCount)
     {
-        if (pageCount < 1) return (null, "This PDF has no pages.");
+        if (pageCount < 1) return (null, Tr("This PDF has no pages."));
         var pages = new List<int>();
         var parts = text.Split([',', ';', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (parts.Length == 0) return (null, "Type pages like 1-3, 7 or 10-end.");
+        if (parts.Length == 0) return (null, Tr("Type pages like 1-3, 7 or 10-end."));
         foreach (var raw in parts)
         {
             var part = raw.ToLowerInvariant();
@@ -71,5 +71,5 @@ public static class PageSpec
     }
 
     private static string Explain(string part, int pageCount) =>
-        $"\"{part}\" isn't a page of this PDF: it has {pageCount} page{(pageCount == 1 ? "" : "s")}. Try 1-3, 7 or 10-end.";
+        Trf($"\"{part}\" isn't a page of this PDF: it has {pageCount} page{(pageCount == 1 ? "" : "s")}. Try 1-3, 7 or 10-end.");
 }

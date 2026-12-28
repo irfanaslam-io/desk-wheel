@@ -96,8 +96,8 @@ public sealed class PackManager
     /// <exception cref="IOException">The download failed, or wasn't the expected file (nothing is kept).</exception>
     public async Task InstallAsync(PackInfo pack, IProgress<PackProgress>? progress = null, CancellationToken ct = default, PackFile? file = null)
     {
-        file ??= pack.ForThisComputer ?? throw new PlatformNotSupportedException($"{pack.Name} isn't available for this computer ({CurrentPlatform}).");
-        if (file.Size <= 0 || file.Sha256.Length != 64) throw new InvalidOperationException($"{pack.Name} has no pinned checksum yet.");
+        file ??= pack.ForThisComputer ?? throw new PlatformNotSupportedException(Trf($"{Tr(pack.Name)} isn't available for this computer ({CurrentPlatform})."));
+        if (file.Size <= 0 || file.Sha256.Length != 64) throw new InvalidOperationException(Trf($"{Tr(pack.Name)} has no pinned checksum yet."));
         Directory.CreateDirectory(Root);
         var id = Guid.NewGuid().ToString("N");
         var download = Path.Combine(Root, $".{pack.Id}-{id}.zip");
@@ -125,7 +125,7 @@ public sealed class PackManager
     {
         using var response = await _http.GetAsync(file.Url, HttpCompletionOption.ResponseHeadersRead, ct);
         if (!response.IsSuccessStatusCode)
-            throw new IOException($"The download failed ({(int)response.StatusCode} {response.ReasonPhrase}).");
+            throw new IOException(Trf($"The download failed ({(int)response.StatusCode} {response.ReasonPhrase})."));
         await using var source = await response.Content.ReadAsStreamAsync(ct);
         using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         await using (var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 16, useAsync: true))
@@ -136,7 +136,7 @@ public sealed class PackManager
             while ((read = await source.ReadAsync(buffer, ct)) > 0)
             {
                 done += read;
-                if (done > file.Size) throw new IOException("The download is bigger than expected, so it was thrown away.");
+                if (done > file.Size) throw new IOException(Tr("The download is bigger than expected, so it was thrown away."));
                 sha.AppendData(buffer, 0, read);
                 await target.WriteAsync(buffer.AsMemory(0, read), ct);
                 if (done - lastReport >= 256 * 1024 || done == file.Size)
@@ -145,11 +145,11 @@ public sealed class PackManager
                     progress?.Report(new PackProgress(done, file.Size));
                 }
             }
-            if (done != file.Size) throw new IOException("The download stopped before the end. Try again.");
+            if (done != file.Size) throw new IOException(Tr("The download stopped before the end. Try again."));
         }
         var hash = Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant();
         if (!string.Equals(hash, file.Sha256, StringComparison.OrdinalIgnoreCase))
-            throw new IOException("The download isn't the expected file (its checksum doesn't match), so it was thrown away.");
+            throw new IOException(Tr("The download isn't the expected file (its checksum doesn't match), so it was thrown away."));
     }
 
     /// <summary>Unpacks into a new folder; any entry that would land outside it stops everything.</summary>
@@ -163,7 +163,7 @@ public sealed class PackManager
             ct.ThrowIfCancellationRequested();
             var target = Path.GetFullPath(Path.Combine(folder, entry.FullName));
             if (!target.StartsWith(root, StringComparison.Ordinal))
-                throw new IOException("The download contains a file that would go outside its folder, so it was thrown away.");
+                throw new IOException(Tr("The download contains a file that would go outside its folder, so it was thrown away."));
             if (entry.FullName.EndsWith('/')) { Directory.CreateDirectory(target); continue; }
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             entry.ExtractToFile(target, overwrite: false);

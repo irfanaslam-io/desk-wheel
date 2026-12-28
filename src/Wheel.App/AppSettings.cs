@@ -64,6 +64,9 @@ internal sealed class AppSettings
     /// <summary>"system" (follow macOS / Windows), "light" or "dark".</summary>
     public string Theme { get; set; } = "system";
 
+    /// <summary>"system" or a code from <see cref="Wheel.Core.Lang.All"/>.</summary>
+    public string Language { get; set; } = "system";
+
     /// <summary>Remember what's copied (kept on this computer only; password-manager copies are skipped).</summary>
     public bool ClipboardHistory { get; set; } = true;
 

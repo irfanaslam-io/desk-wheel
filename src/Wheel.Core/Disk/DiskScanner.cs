@@ -91,7 +91,7 @@ public sealed class DiskNode
     }
 
     /// <summary>Folder names, kind of file, or "Folder".</summary>
-    public string Kind => IsFolder ? "Folder" : Path.GetExtension(Name) is { Length: > 1 } ext ? ext[1..].ToUpperInvariant() + " file" : "File";
+    public string Kind => IsFolder ? Tr("Folder") : Path.GetExtension(Name) is { Length: > 1 } ext ? ext[1..].ToUpperInvariant() + " file" : Tr("File");
 
     public override string ToString() => $"{Name} ({DiskScanner.FormatSize(Size)})";
 }
@@ -120,7 +120,7 @@ public static class DiskScanner
     public static Task<DiskNode> ScanAsync(string folder, IProgress<ScanProgress>? progress = null, CancellationToken ct = default) =>
         Task.Run(() =>
         {
-            if (!Directory.Exists(folder)) throw new DirectoryNotFoundException($"{folder} isn't a folder.");
+            if (!Directory.Exists(folder)) throw new DirectoryNotFoundException(Trf($"{folder} isn't a folder."));
             var root = DiskNode.Root(folder);
             var counter = new Counter(progress);
             Scan(root, folder, 0, counter, ct);
@@ -184,7 +184,7 @@ public static class DiskScanner
     public static string FormatSize(long bytes)
     {
         string[] units = ["KB", "MB", "GB", "TB", "PB"];
-        if (bytes < 1000) return bytes == 1 ? "1 byte" : $"{bytes} bytes";
+        if (bytes < 1000) return bytes == 1 ? Tr("1 byte") : Trf($"{bytes} bytes");
         double v = bytes;
         var u = -1;
         while (v >= 1000 && u < units.Length - 1) { v /= 1000; u++; }

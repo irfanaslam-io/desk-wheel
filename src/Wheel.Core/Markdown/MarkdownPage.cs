@@ -49,7 +49,7 @@ public static class MarkdownPage
     {
         var info = new FileInfo(path);
         if (info.Length > MaxBytes)
-            throw new InvalidDataException($"{info.Name} is over 5 MB, too large to show as a page.");
+            throw new InvalidDataException(Trf($"{info.Name} is over 5 MB, too large to show as a page."));
         return File.ReadAllText(path); // detects UTF-8/UTF-16 byte-order marks; UTF-8 otherwise
     }
 

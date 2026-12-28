@@ -139,7 +139,7 @@ internal sealed class SnipWindow : Window
         _hint = new Border
         {
             Background = BarBrush, CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6), IsHitTestVisible = false,
-            Child = new TextBlock { Text = windows is null ? "Drag over the area · Esc to cancel" : "Click a window, or drag over an area · Esc to cancel", Foreground = Brushes.White, FontSize = 13 },
+            Child = new TextBlock { Text = windows is null ? Tr("Drag over the area · Esc to cancel") : Tr("Click a window, or drag over an area · Esc to cancel"), Foreground = Brushes.White, FontSize = 13 },
         };
         Canvas.SetLeft(_hint, Width / 2 - (windows is null ? 130 : 185));
         Canvas.SetTop(_hint, 40);
@@ -147,7 +147,7 @@ internal sealed class SnipWindow : Window
 
         // Toolbar: drawing tools, move | colour | undo, redo | pin, editor, copy, save, done, close
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
-        foreach (var (tool, tip, _, icon) in Tools)
+        foreach (var (tool, tip, _, icon) in Tools.Select(t => (t.Tool, Tr(t.Tip), t.Key, t.Icon)))
         {
             if (tool == Tool.Move) row.Children.Add(Separator());
             var b = RoundButton(icon, tip, () => SelectTool(tool));
@@ -155,22 +155,22 @@ internal sealed class SnipWindow : Window
             row.Children.Add(b);
         }
         row.Children.Add(Separator());
-        var color = RoundButton(null, "Colour (1–7, or right-click)", NextColor);
+        var color = RoundButton(null, Tr("Colour (1–7, or right-click)"), NextColor);
         color.Content = _colorDot;
         row.Children.Add(color);
-        _undo = RoundButton(IconKind.Undo, "Undo (Ctrl+Z)", Undo);
-        _redo = RoundButton(IconKind.Redo, "Redo (Ctrl+Y)", Redo);
+        _undo = RoundButton(IconKind.Undo, Tr("Undo (Ctrl+Z)"), Undo);
+        _redo = RoundButton(IconKind.Redo, Tr("Redo (Ctrl+Y)"), Redo);
         row.Children.Add(_undo);
         row.Children.Add(_redo);
         row.Children.Add(Separator());
-        row.Children.Add(RoundButton(IconKind.Pin, "Pin on screen (Ctrl+P)", () => Finish(SnipAction.Pin)));
-        row.Children.Add(RoundButton(IconKind.Sparkle, "Open in the full editor (Ctrl+E): crop, beautify…", () => Finish(SnipAction.Edit)));
-        row.Children.Add(RoundButton(IconKind.Copy, "Copy (Ctrl+C)", () => Finish(SnipAction.Copy)));
-        row.Children.Add(RoundButton(IconKind.Save, "Save (Ctrl+S)", () => Finish(SnipAction.Save)));
-        var done = RoundButton(IconKind.Check, "Done: save and copy (Enter)", () => Finish(SnipAction.Done));
+        row.Children.Add(RoundButton(IconKind.Pin, Tr("Pin on screen (Ctrl+P)"), () => Finish(SnipAction.Pin)));
+        row.Children.Add(RoundButton(IconKind.Sparkle, Tr("Open in the full editor (Ctrl+E): crop, beautify…"), () => Finish(SnipAction.Edit)));
+        row.Children.Add(RoundButton(IconKind.Copy, Tr("Copy (Ctrl+C)"), () => Finish(SnipAction.Copy)));
+        row.Children.Add(RoundButton(IconKind.Save, Tr("Save (Ctrl+S)"), () => Finish(SnipAction.Save)));
+        var done = RoundButton(IconKind.Check, Tr("Done: save and copy (Enter)"), () => Finish(SnipAction.Done));
         done.Background = Accent;
         row.Children.Add(done);
-        row.Children.Add(RoundButton(IconKind.Close, "Cancel (Esc)", Cancel));
+        row.Children.Add(RoundButton(IconKind.Close, Tr("Cancel (Esc)"), Cancel));
         _bar = new Border
         {
             Background = BarBrush, CornerRadius = new CornerRadius(22), Padding = new Thickness(6), Child = row, IsVisible = false,
@@ -205,7 +205,7 @@ internal sealed class SnipWindow : Window
     public static async Task<SnipResult?> ShowAsync(string screenshot, Avalonia.PixelRect screenBounds, double scaling,
                                                     IReadOnlyList<Avalonia.PixelRect>? windows = null, bool finishOnSelect = false)
     {
-        var screen = SKBitmap.Decode(screenshot) ?? throw new IOException("Couldn't read the screen picture.");
+        var screen = SKBitmap.Decode(screenshot) ?? throw new IOException(Tr("Couldn't read the screen picture."));
         Bitmap picture;
         using (var stream = File.OpenRead(screenshot))
             picture = new Bitmap(stream);
@@ -589,7 +589,7 @@ internal sealed class SnipWindow : Window
         if (!_selected) return;
         _lineWidth = Math.Clamp(_lineWidth + Math.Sign(e.Delta.Y) * Math.Max(1, Math.Round(_px)), 1, 60 * Math.Max(1, _px));
         var p = e.GetPosition(_canvas);
-        SetText(_thickness, $"Thickness {Math.Round(_lineWidth / _px)}");
+        SetText(_thickness, Trf($"Thickness {Math.Round(_lineWidth / _px)}"));
         Canvas.SetLeft(_thickness, p.X + 16);
         Canvas.SetTop(_thickness, p.Y + 16);
         _thickness.IsVisible = true;
@@ -605,7 +605,7 @@ internal sealed class SnipWindow : Window
         _typingAt = ToImage(at);
         _typing = new TextBox
         {
-            MinWidth = 140, AcceptsReturn = false, Watermark = "Type, then Enter",
+            MinWidth = 140, AcceptsReturn = false, Watermark = Tr("Type, then Enter"),
             Foreground = new SolidColorBrush(Color.FromUInt32(Color32)), FontSize = Math.Max(14, _lineWidth * 6 / _px), FontWeight = FontWeight.Bold,
             Background = new SolidColorBrush(Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF)),
         };

@@ -47,11 +47,11 @@ internal sealed class JobRunner
 
             if (option.Id == "act.checksum")
             {
-                _notifier.Notify("Working…", $"Checksums of {Describe(paths)}");
+                _notifier.Notify(Tr("Working…"), Trf($"Checksums of {Describe(paths)}"));
                 var (text, saved) = await Task.Run(() => Wheel.Core.Files.FileTools.Checksums(paths));
                 _platform.CopyText(text);
                 var first = text.Split('\n').FirstOrDefault(l => l.StartsWith("SHA-256: ")) is { } sha ? sha[9..25] + "…" : "";
-                _notifier.Notify("Checksums copied", saved is null ? $"SHA-256 {first} (and MD5)" : $"Saved as {Path.GetFileName(saved)}", reveal: saved);
+                _notifier.Notify(Tr("Checksums copied"), saved is null ? Trf($"SHA-256 {first} (and MD5)") : Trf($"Saved as {Path.GetFileName(saved)}"), reveal: saved);
                 return;
             }
 
@@ -64,7 +64,7 @@ internal sealed class JobRunner
                     CharactersNoSpaces = counts.Sum(c => c.CharactersNoSpaces), Lines = counts.Sum(c => c.Lines), Paragraphs = counts.Sum(c => c.Paragraphs),
                 };
                 _platform.CopyText(total.ToString());
-                _notifier.Notify(paths.Count == 1 ? Path.GetFileName(paths[0]) : $"{paths.Count} files", total + " (copied)");
+                _notifier.Notify(paths.Count == 1 ? Path.GetFileName(paths[0]) : Trf($"{paths.Count} files"), Trf($"{total} (copied)"));
                 return;
             }
 
@@ -91,57 +91,54 @@ internal sealed class JobRunner
             switch (option.Id)
             {
                 case "img.cutout" when !BackgroundRemover.IsReady:
-                    if (!await PackDownloadWindow.EnsureAsync(BackgroundRemover.Pack, "Remove backgrounds",
-                            "Desk Wheel removes backgrounds on this computer, offline: your pictures never leave it. " +
-                            $"It needs its background remover first, a one-time download from Desk Wheel's GitHub page " +
-                            $"({Wheel.Core.Disk.DiskScanner.FormatSize(BackgroundRemover.Pack.ForThisComputer?.Size ?? 0)}, " +
-                            "the IS-Net model, free and open source). Remove it any time in Settings.", IconKind.Sparkle))
+                    if (!await PackDownloadWindow.EnsureAsync(BackgroundRemover.Pack, Tr("Remove backgrounds"),
+                            Trf($"Desk Wheel removes backgrounds on this computer, offline: your pictures never leave it. It needs its background remover first, a one-time download from Desk Wheel's GitHub page ({Wheel.Core.Disk.DiskScanner.FormatSize(BackgroundRemover.Pack.ForThisComputer?.Size ?? 0)}, the IS-Net model, free and open source). Remove it any time in Settings."), IconKind.Sparkle))
                         return;
                     break;
                 case "pdf.pages" or "pdf.delete":
                 {
                     if (paths.Count != 1)
                     {
-                        _notifier.Notify("One PDF at a time", "Select a single PDF to choose its pages.");
+                        _notifier.Notify(Tr("One PDF at a time"), Tr("Select a single PDF to choose its pages."));
                         return;
                     }
                     int count;
                     try { count = await Task.Run(() => PdfConverter.CountPages(paths[0])); }
-                    catch (Exception ex) when (ex is IOException or InvalidDataException) { _notifier.Notify("Couldn't read the PDF", ex.Message, error: true); return; }
+                    catch (Exception ex) when (ex is IOException or InvalidDataException) { _notifier.Notify(Tr("Couldn't read the PDF"), ex.Message, error: true); return; }
                     var keep = option.Id == "pdf.pages";
-                    answerText = await PromptWindow.AskAsync(keep ? "Keep pages" : "Delete pages",
-                        keep ? $"{Describe(paths)} has {count} pages. Pages to keep, in the order you want them: 1-3, 7, 10-end. Backwards: end-1. Also: odd, even."
-                             : $"{Describe(paths)} has {count} pages. Pages to remove: 2, 5-7.",
+                    answerText = await PromptWindow.AskAsync(keep ? Tr("Keep pages") : Tr("Delete pages"),
+                        keep ? Trf($"{Describe(paths)} has {count} pages. Pages to keep, in the order you want them: 1-3, 7, 10-end. Backwards: end-1. Also: odd, even.")
+                             : Trf($"{Describe(paths)} has {count} pages. Pages to remove: 2, 5-7."),
                         keep ? _lastPages : null, keep ? "1-3, 7" : "2, 5-7",
                         check: t =>
                         {
                             var (pages, problem) = Wheel.Core.Pdf.PageSpec.Parse(t, count);
                             if (problem is not null) return problem;
-                            return !keep && Wheel.Core.Pdf.PageSpec.Without(pages!, count).Count == 0 ? "That would remove every page." : null;
+                            return !keep && Wheel.Core.Pdf.PageSpec.Without(pages!, count).Count == 0 ? Tr("That would remove every page.") : null;
                         });
                     if (answerText is null) return;
                     if (keep) _lastPages = answerText;
                     break;
                 }
                 case "any.zip-lock":
-                    password = await PromptWindow.AskAsync("ZIP with a password", $"Password for {Describe(paths)}. Anyone opening the ZIP will need it; there's no way to recover it.",
-                        password: true, confirmPassword: true, check: t => t.Length < 4 ? "Use at least 4 characters." : null);
+                    password = await PromptWindow.AskAsync(Tr("ZIP with a password"), Trf($"Password for {Describe(paths)}. Anyone opening the ZIP will need it; there's no way to recover it."),
+                        password: true, confirmPassword: true, check: t => t.Length < 4 ? Tr("Use at least 4 characters.") : null);
                     if (password is null) return;
                     break;
                 case "arc.extract" or "arc.to-zip" or "arc.to-targz":
                 {
                     var locked = await Task.Run(() => paths.Where(ArchiveConverter.NeedsPassword).ToList());
                     if (locked.Count == 0) break;
-                    password = await PromptWindow.AskAsync("Password", $"{Describe(locked)} {(locked.Count == 1 ? "is" : "are")} protected. Password:", password: true,
-                        check: t => t.Length == 0 ? "Type the password." : null);
+                    password = await PromptWindow.AskAsync(Tr("Password"), Trf($"{Describe(locked)} {(locked.Count == 1 ? "is" : "are")} protected. Password:"), password: true,
+                        check: t => t.Length == 0 ? Tr("Type the password.") : null);
                     if (password is null) return;
                     break;
                 }
                 case "pdf.watermark" or "img.watermark":
-                    answerText = await PromptWindow.AskAsync("Watermark",
-                        option.Id == "pdf.watermark" ? $"Text across every page of {Describe(paths)}:" : $"Text for the corner of {Describe(paths)}:",
-                        option.Id == "pdf.watermark" ? _lastPdfMark ?? "CONFIDENTIAL" : _lastPictureMark ?? $"© {DateTime.Now.Year}", null,
-                        check: t => t.Trim().Length == 0 ? "Type the text." : t.Length > 60 ? "Keep it under 60 characters." : null);
+                    answerText = await PromptWindow.AskAsync(Tr("Watermark"),
+                        option.Id == "pdf.watermark" ? Trf($"Text across every page of {Describe(paths)}:") : Trf($"Text for the corner of {Describe(paths)}:"),
+                        option.Id == "pdf.watermark" ? _lastPdfMark ?? Tr("CONFIDENTIAL") : _lastPictureMark ?? $"© {DateTime.Now.Year}", null,
+                        check: t => t.Trim().Length == 0 ? Tr("Type the text.") : t.Length > 60 ? Tr("Keep it under 60 characters.") : null);
                     if (answerText is null) return;
                     answerText = answerText.Trim();
                     if (option.Id == "pdf.watermark") _lastPdfMark = answerText; else _lastPictureMark = answerText;
@@ -149,42 +146,41 @@ internal sealed class JobRunner
                 case "vid.trim" or "aud.trim":
                 {
                     double? length = paths.Count == 1 ? await MediaEditor.DurationAsync(paths[0]) : null;
-                    answerText = await PromptWindow.AskAsync("Trim",
-                        (length is { } d ? $"{Describe(paths)} is {MediaEditor.Clock(d)} long. " : "") +
-                        "Part to keep: 0:30-1:45, 1:00- (to the end) or -0:20 (the start). Seconds work too: 90-120.",
+                    answerText = await PromptWindow.AskAsync(Tr("Trim"),
+                        Trf($"{(length is { } d ? Trf($"{Describe(paths)} is {MediaEditor.Clock(d)} long. ") : "")}Part to keep: 0:30-1:45, 1:00- (to the end) or -0:20 (the start). Seconds work too: 90-120."),
                         _lastTrim, "0:30-1:45", check: t => MediaEditor.ParseRange(t, length).Problem);
                     if (answerText is null) return;
                     _lastTrim = answerText;
                     break;
                 }
                 case "vid.speed" or "aud.speed":
-                    answerText = await PromptWindow.AskAsync("Speed",
-                        $"New speed for {Describe(paths)}: 2 is twice as fast, 0.5 is half speed (0.25 to 4).",
+                    answerText = await PromptWindow.AskAsync(Tr("Speed"),
+                        Trf($"New speed for {Describe(paths)}: 2 is twice as fast, 0.5 is half speed (0.25 to 4)."),
                         _lastSpeed ?? "2", "2", check: t => MediaEditor.ParseSpeed(t).Problem);
                     if (answerText is null) return;
                     _lastSpeed = answerText;
                     break;
                 case "img.resize":
-                    var answer = await PromptWindow.AskAsync("Resize", "New size: 1920x1080 (fits inside, keeps proportions), 1080 (width), x720 (height) or 25%.",
-                        _lastSize, "1920x1080", check: t => Wheel.Core.Files.ResizeSpec.Parse(t) is null ? "Try 1920x1080, 1080, x720 or 50%." : null);
+                    var answer = await PromptWindow.AskAsync(Tr("Resize"), Tr("New size: 1920x1080 (fits inside, keeps proportions), 1080 (width), x720 (height) or 25%."),
+                        _lastSize, "1920x1080", check: t => Wheel.Core.Files.ResizeSpec.Parse(t) is null ? Tr("Try 1920x1080, 1080, x720 or 50%.") : null);
                     if (answer is null) return;
                     _lastSize = answer;
                     size = Wheel.Core.Files.ResizeSpec.Parse(answer);
                     break;
                 case "pdf.protect":
-                    password = await PromptWindow.AskAsync("Lock PDF", $"Password for {Describe(paths)}. Anyone opening it will need this password; there's no way to recover it.",
-                        password: true, confirmPassword: true, check: t => t.Length < 4 ? "Use at least 4 characters." : null);
+                    password = await PromptWindow.AskAsync(Tr("Lock PDF"), Trf($"Password for {Describe(paths)}. Anyone opening it will need this password; there's no way to recover it."),
+                        password: true, confirmPassword: true, check: t => t.Length < 4 ? Tr("Use at least 4 characters.") : null);
                     if (password is null) return;
                     break;
                 case "pdf.unlock":
-                    password = await PromptWindow.AskAsync("Unlock PDF", $"The password of {Describe(paths)}:", password: true,
-                        check: t => t.Length == 0 ? "Type the password." : null);
+                    password = await PromptWindow.AskAsync(Tr("Unlock PDF"), Trf($"The password of {Describe(paths)}:"), password: true,
+                        check: t => t.Length == 0 ? Tr("Type the password.") : null);
                     if (password is null) return;
                     break;
             }
             if (option.Id == "any.zip-lock")
             {
-                _notifier.Notify("Working…", $"ZIP with a password: {Describe(paths)}");
+                _notifier.Notify(Tr("Working…"), Trf($"ZIP with a password: {Describe(paths)}"));
                 var zipped = await Task.Run(() => ArchiveConverter.ZipWithPassword(paths, password!));
                 Remember(option, paths, [zipped]);
                 Report([zipped]);
@@ -192,7 +188,7 @@ internal sealed class JobRunner
             }
             if (size is not null || password is not null || answerText is not null || option.Engine is EngineKind.PdfEdit or EngineKind.Vision)
             {
-                _notifier.Notify("Working…", $"{option.Hint}: {Describe(paths)}");
+                _notifier.Notify(Tr("Working…"), $"{Tr(option.Hint)}: {Describe(paths)}");
                 var done = new List<JobResult>();
                 foreach (var path in paths)
                     done.Add(option.Id switch
@@ -212,7 +208,7 @@ internal sealed class JobRunner
                         "vid.trim" or "aud.trim" => await Trim(path, answerText!),
                         "vid.speed" or "aud.speed" => await MediaEditor.SpeedAsync(path, MediaEditor.ParseSpeed(answerText!).Factor!.Value),
                         "arc.extract" or "arc.to-zip" or "arc.to-targz" => await Task.Run(() => ArchiveConverter.Run(option, [path], password)),
-                        _ => JobResult.Fail($"No engine for {option.Id}"),
+                        _ => JobResult.Fail(Trf($"No engine for {option.Id}")),
                     });
                 Remember(option, paths, done);
                 Report(done);
@@ -221,7 +217,7 @@ internal sealed class JobRunner
 
             if (option.Id == "pdf.ocr")
             {
-                _notifier.Notify("Reading the pages…", $"Making {Describe(paths)} searchable");
+                _notifier.Notify(Tr("Reading the pages…"), Trf($"Making {Describe(paths)} searchable"));
                 var made = new List<JobResult>();
                 foreach (var path in paths)
                     made.Add(await OcrEngine.MakeSearchablePdfAsync(path));
@@ -237,7 +233,7 @@ internal sealed class JobRunner
             }
 
             if (paths.Count > 1 || option.Engine is EngineKind.Ffmpeg or EngineKind.Pdf or EngineKind.Office)
-                _notifier.Notify("Working…", $"{option.Hint}: {Describe(paths)}");
+                _notifier.Notify(Tr("Working…"), $"{Tr(option.Hint)}: {Describe(paths)}");
 
             var results = new List<JobResult>();
             if (option.AcceptsMany)
@@ -255,7 +251,7 @@ internal sealed class JobRunner
         catch (Exception ex)
         {
             Log.Write(ex);
-            _notifier.Notify("Desk Wheel hit a problem", ex.Message, error: true);
+            _notifier.Notify(Tr("Desk Wheel hit a problem"), ex.Message, error: true);
         }
         finally
         {
@@ -279,7 +275,7 @@ internal sealed class JobRunner
         try
         {
             await _platform.CopyImageAsync(png);
-            _notifier.Notify("Copied", $"The picture from {Path.GetFileName(path)}: paste with {(OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V")}");
+            _notifier.Notify(Tr("Copied"), Trf($"The picture from {Path.GetFileName(path)}: paste with {(OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V")}"));
         }
         finally
         {
@@ -298,7 +294,7 @@ internal sealed class JobRunner
         var assets = MarkdownAssets.Shipped();
         if (assets is null)
         {
-            _notifier.Notify("Can't show Markdown", "The page files are missing from Desk Wheel's folder. Rebuild Desk Wheel.", error: true);
+            _notifier.Notify(Tr("Can't show Markdown"), Tr("The page files are missing from Desk Wheel's folder. Rebuild Desk Wheel."), error: true);
             return;
         }
         var folder = Path.Combine(Path.GetTempPath(), "DeskWheel Reader");
@@ -309,15 +305,15 @@ internal sealed class JobRunner
                 var page = MarkdownPage.WriteReadingCopy(path, folder, assets);
                 Log.Trace($"  Reading page written: {page}");
                 _platform.OpenInBrowser(page);
-                _notifier.Notify("Opened in your browser", Path.GetFileName(path), reveal: page);
+                _notifier.Notify(Tr("Opened in your browser"), Path.GetFileName(path), reveal: page);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
-                _notifier.Notify("Couldn't show it", $"{Path.GetFileName(path)}: {ex.Message}", error: true);
+                _notifier.Notify(Tr("Couldn't show it"), $"{Path.GetFileName(path)}: {ex.Message}", error: true);
             }
         }
         if (paths.Count > MaxPagesOpened)
-            _notifier.Notify("Opened the first 5", $"{paths.Count} Markdown files selected; select fewer to read the rest.");
+            _notifier.Notify(Tr("Opened the first 5"), Trf($"{paths.Count} Markdown files selected; select fewer to read the rest."));
     }
 
     /// <summary>View: each JSON file as a readable page in the browser (self-contained, nothing loaded from the internet).</summary>
@@ -330,15 +326,15 @@ internal sealed class JobRunner
             {
                 var page = Wheel.Core.Json.JsonTools.WriteViewingCopy(path, folder);
                 _platform.OpenInBrowser(page);
-                _notifier.Notify("Opened in your browser", Path.GetFileName(path), reveal: page);
+                _notifier.Notify(Tr("Opened in your browser"), Path.GetFileName(path), reveal: page);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
             {
-                _notifier.Notify("Couldn't show it", $"{Path.GetFileName(path)}: {ex.Message}", error: true);
+                _notifier.Notify(Tr("Couldn't show it"), $"{Path.GetFileName(path)}: {ex.Message}", error: true);
             }
         }
         if (paths.Count > MaxPagesOpened)
-            _notifier.Notify("Opened the first 5", $"{paths.Count} JSON files selected; select fewer to view the rest.");
+            _notifier.Notify(Tr("Opened the first 5"), Trf($"{paths.Count} JSON files selected; select fewer to view the rest."));
     }
 
     /// <summary>
@@ -346,7 +342,7 @@ internal sealed class JobRunner
     /// </summary>
     private async Task ReadTextAsync(IReadOnlyList<string> paths)
     {
-        _notifier.Notify("Reading text…", Describe(paths));
+        _notifier.Notify(Tr("Reading text…"), Describe(paths));
         if (paths.Count == 1)
         {
             var text = await OcrEngine.RecognizeAsync(paths[0]);
@@ -378,7 +374,7 @@ internal sealed class JobRunner
     {
         if (text.Length == 0)
         {
-            _notifier.Notify("No text found", "Try a sharper or larger area.", error: true);
+            _notifier.Notify(Tr("No text found"), Tr("Try a sharper or larger area."), error: true);
             return;
         }
         _platform.CopyText(text);
@@ -399,13 +395,13 @@ internal sealed class JobRunner
             if (File.Exists(txt) && (await File.ReadAllTextAsync(txt)).Trim().Length > 0) continue;
             try
             {
-                _notifier.Notify("Scanned PDF", $"Reading the pages of {Path.GetFileName(pdfs[i])}…");
+                _notifier.Notify(Tr("Scanned PDF"), Trf($"Reading the pages of {Path.GetFileName(pdfs[i])}…"));
                 var text = await OcrEngine.RecognizePdfAsync(pdfs[i]);
                 await File.WriteAllTextAsync(txt, text);
             }
             catch (IOException ex)
             {
-                results[i] = JobResult.Fail($"{Path.GetFileName(pdfs[i])} is scanned and its text couldn't be read: {ex.Message}");
+                results[i] = JobResult.Fail(Trf($"{Path.GetFileName(pdfs[i])} is scanned and its text couldn't be read: {ex.Message}"));
             }
         }
     }
@@ -450,7 +446,7 @@ internal sealed class JobRunner
             "vid.sheet" => MediaEditor.SheetAsync(paths[0]),
             "sub.add" => MediaEditor.AddSubtitlesAsync(paths),
             "sub.burn" => MediaEditor.BurnSubtitlesAsync(paths),
-            _ => Task.FromResult(JobResult.Fail($"{option.Label} needs its settings first.")),
+            _ => Task.FromResult(JobResult.Fail(Trf($"{Tr(option.Label)} needs its settings first."))),
         },
         EngineKind.Ffmpeg => FfmpegConverter.RunAsync(option, paths[0]),
         EngineKind.Archive => Task.Run(() => ArchiveConverter.Run(option, paths)),
@@ -459,22 +455,22 @@ internal sealed class JobRunner
             "txt.join" => Wheel.Core.Files.FileTools.Join(paths),
             "csv.to-json" => Wheel.Core.Files.FileTools.CsvToJson(paths[0]),
             "off.clean" => Wheel.Core.Files.FileTools.CleanOffice(paths[0]),
-            _ => JobResult.Fail($"No engine for {option.Id}"),
+            _ => JobResult.Fail(Trf($"No engine for {option.Id}")),
         }),
         EngineKind.Subtitle => Task.Run(() => SubtitleConverter.Run(option, paths[0])),
         EngineKind.Office => OfficeConverter.RunAsync(option, paths[0]),
         EngineKind.Markdown => Task.Run(() => MarkdownAssets.Shipped() is { } assets
             ? MarkdownPage.SaveHtml(paths[0], assets)
-            : JobResult.Fail("The Markdown page files are missing from Desk Wheel's folder. Rebuild Desk Wheel.")),
+            : JobResult.Fail(Tr("The Markdown page files are missing from Desk Wheel's folder. Rebuild Desk Wheel."))),
         EngineKind.Json => Task.Run(() => option.Id switch
         {
             "json.format" => Wheel.Core.Json.JsonTools.Format(paths[0]),
             "json.minify" => Wheel.Core.Json.JsonTools.Minify(paths[0]),
             "json.to-csv" => Wheel.Core.Json.JsonTools.ToCsv(paths[0]),
             "json.to-html" => Wheel.Core.Json.JsonTools.SaveHtml(paths[0]),
-            _ => JobResult.Fail($"No engine for {option.Id}"),
+            _ => JobResult.Fail(Trf($"No engine for {option.Id}")),
         }),
-        _ => Task.FromResult(JobResult.Fail($"No engine for {option.Id}")),
+        _ => Task.FromResult(JobResult.Fail(Trf($"No engine for {option.Id}"))),
     };
 
     /// <summary>Raised with the files each job wrote (watched folders use it to skip Wheel's own output).</summary>
@@ -502,45 +498,45 @@ internal sealed class JobRunner
 
         if (failures.Count == 0)
         {
-            var text = outputs.Count == 1 ? $"Saved {Path.GetFileName(outputs[0])}" : $"Saved {outputs.Count} files";
-            _notifier.Notify("Done", text + " · click to show", reveal: outputs.FirstOrDefault());
+            var text = outputs.Count == 1 ? Trf($"Saved {Path.GetFileName(outputs[0])}") : Trf($"Saved {outputs.Count} files");
+            _notifier.Notify(Tr("Done"), Trf($"{text} · click to show"), reveal: outputs.FirstOrDefault());
             return;
         }
 
-        var first = failures[0].Error ?? "Unknown error";
-        var more = failures.Count > 1 ? $" (and {failures.Count - 1} more)" : "";
-        var done = outputs.Count > 0 ? $" {outputs.Count} finished." : "";
-        _notifier.Notify("Couldn't finish", first + more + done, error: true, reveal: outputs.FirstOrDefault());
+        var first = failures[0].Error ?? Tr("Unknown error");
+        var more = failures.Count > 1 ? Trf($" (and {failures.Count - 1} more)") : "";
+        var done = outputs.Count > 0 ? Trf($" {outputs.Count} finished.") : "";
+        _notifier.Notify(Tr("Couldn't finish"), first + more + done, error: true, reveal: outputs.FirstOrDefault());
     }
 
     private void ReportAction(WheelOption option, IReadOnlyList<string> paths, JobResult result)
     {
         if (!result.Success)
         {
-            _notifier.Notify("Couldn't do that", result.Error ?? "", error: true);
+            _notifier.Notify(Tr("Couldn't do that"), result.Error ?? "", error: true);
             return;
         }
         switch (option.Id)
         {
             case "act.copy-file":
-                _notifier.Notify("Copied", $"{Describe(paths)}: paste with {(OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V")} into a folder, chat or email");
+                _notifier.Notify(Tr("Copied"), Trf($"{Describe(paths)}: paste with {(OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V")} into a folder, chat or email"));
                 break;
             case "act.copy-path":
-                _notifier.Notify("Copied", paths.Count == 1 ? "Path copied to the clipboard" : $"{paths.Count} paths copied");
+                _notifier.Notify(Tr("Copied"), paths.Count == 1 ? Tr("Path copied to the clipboard") : Trf($"{paths.Count} paths copied"));
                 break;
             case "act.copy-name":
-                _notifier.Notify("Copied", paths.Count == 1 ? "Name copied to the clipboard" : $"{paths.Count} names copied");
+                _notifier.Notify(Tr("Copied"), paths.Count == 1 ? Tr("Name copied to the clipboard") : Trf($"{paths.Count} names copied"));
                 break;
             case "act.base64":
-                _notifier.Notify("Copied", "The picture as a data URL (Base64): paste it into HTML, CSS or code");
+                _notifier.Notify(Tr("Copied"), Tr("The picture as a data URL (Base64): paste it into HTML, CSS or code"));
                 break;
             case "act.copy-desktop":
-                _notifier.Notify("Copied to Desktop", Describe(paths), reveal: result.Outputs.FirstOrDefault());
+                _notifier.Notify(Tr("Copied to Desktop"), Describe(paths), reveal: result.Outputs.FirstOrDefault());
                 break;
             // Terminal and Reveal open a window themselves.
         }
     }
 
     private static string Describe(IReadOnlyList<string> paths) =>
-        paths.Count == 1 ? Path.GetFileName(paths[0].TrimEnd('/', '\\')) : $"{paths.Count} items";
+        paths.Count == 1 ? Path.GetFileName(paths[0].TrimEnd('/', '\\')) : Trf($"{paths.Count} items");
 }

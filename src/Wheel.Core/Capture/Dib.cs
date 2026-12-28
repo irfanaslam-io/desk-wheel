@@ -15,7 +15,7 @@ public static class Dib
     public static (int Width, int Height, byte[] Bgra) ToBgra(ReadOnlySpan<byte> dib)
     {
         if (dib.Length < HeaderSize)
-            throw new InvalidDataException("Clipboard image is too small.");
+            throw new InvalidDataException(Tr("Clipboard image is too small."));
 
         var headerSize = BinaryPrimitives.ReadInt32LittleEndian(dib);
         var width = BinaryPrimitives.ReadInt32LittleEndian(dib[4..]);
@@ -25,9 +25,9 @@ public static class Dib
         var colorsUsed = BinaryPrimitives.ReadInt32LittleEndian(dib[32..]);
 
         if (width <= 0 || rawHeight == 0 || bitCount is not (24 or 32))
-            throw new InvalidDataException($"Unsupported clipboard image ({bitCount}-bit).");
+            throw new InvalidDataException(Trf($"Unsupported clipboard image ({bitCount}-bit)."));
         if (compression is not (BI_RGB or BI_BITFIELDS))
-            throw new InvalidDataException("Compressed clipboard images aren't supported.");
+            throw new InvalidDataException(Tr("Compressed clipboard images aren't supported."));
 
         var topDown = rawHeight < 0;
         var height = Math.Abs(rawHeight);
@@ -39,7 +39,7 @@ public static class Dib
 
         var srcStride = ((width * bitCount + 31) / 32) * 4;
         if (dib.Length < offset + srcStride * height)
-            throw new InvalidDataException("Clipboard image data is truncated.");
+            throw new InvalidDataException(Tr("Clipboard image data is truncated."));
 
         var bgra = new byte[width * height * 4];
         var bytesPerPixel = bitCount / 8;

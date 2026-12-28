@@ -55,7 +55,7 @@ internal sealed class ScreenTools
         var (ok, problem) = await Platform.CaptureAsync(CaptureKind.FullScreen, temp);
         if (!ok)
         {
-            if (problem is not null) _host.Notify("Couldn't see the screen", problem, error: true);
+            if (problem is not null) _host.Notify(Tr("Couldn't see the screen"), problem, error: true);
             return null;
         }
         return (temp, screen);
@@ -78,12 +78,12 @@ internal sealed class ScreenTools
             if (await ScreenOverlayWindow.PickColorAsync(picture, frozen.Screen.Bounds, frozen.Screen.Scaling) is not { } c) return;
             var hex = ScreenColor.Hex(c.Red, c.Green, c.Blue);
             Platform.CopyText(hex);
-            _host.Notify($"Copied {hex}", $"{ScreenColor.Rgb(c.Red, c.Green, c.Blue)} · {ScreenColor.Hsl(c.Red, c.Green, c.Blue)}");
+            _host.Notify(Trf($"Copied {hex}"), $"{ScreenColor.Rgb(c.Red, c.Green, c.Blue)} · {ScreenColor.Hsl(c.Red, c.Green, c.Blue)}");
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            _host.Notify("Couldn't pick a colour", ex.Message, error: true);
+            _host.Notify(Tr("Couldn't pick a colour"), ex.Message, error: true);
         }
         finally
         {
@@ -115,12 +115,12 @@ internal sealed class ScreenTools
                 Platform.CopyText($"{r.Width} × {r.Height}");
             });
             if (last is { } m)
-                _host.Notify($"Copied {m.Width} × {m.Height}", "Pixels, as the screen shows them");
+                _host.Notify(Trf($"Copied {m.Width} × {m.Height}"), Tr("Pixels, as the screen shows them"));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            _host.Notify("Couldn't open the ruler", ex.Message, error: true);
+            _host.Notify(Tr("Couldn't open the ruler"), ex.Message, error: true);
         }
         finally
         {
@@ -150,15 +150,15 @@ internal sealed class ScreenTools
             if (await FreezeScreenAsync(anyWindow) is not { } frozen) return;
             picture = frozen.Picture;
             int fullWidth, fullHeight;
-            using (var codec = SKCodec.Create(picture) ?? throw new IOException("Couldn't read the screen picture."))
+            using (var codec = SKCodec.Create(picture) ?? throw new IOException(Tr("Couldn't read the screen picture.")))
                 (fullWidth, fullHeight) = (codec.Info.Width, codec.Info.Height);
             Platform.BringToFront();
             if (await ScreenOverlayWindow.SelectAreaAsync(picture, frozen.Screen.Bounds, frozen.Screen.Scaling,
-                    "Drag over the part of the window that scrolls · Esc to cancel") is not { } area) return;
+                    Tr("Drag over the part of the window that scrolls · Esc to cancel")) is not { } area) return;
 
             var stitcher = new ScrollStitcher(area.Width, area.Height);
             var done = new TaskCompletionSource();
-            pill = new RecordingPill(() => done.TrySetResult(), "Done", "Scroll down slowly…");
+            pill = new RecordingPill(() => done.TrySetResult(), Tr("Done"), Tr("Scroll down slowly…"));
             pill.ShowBeside(frozen.Screen, area);
             await Task.Delay(200); // the area picker is gone from the screen
 
@@ -168,16 +168,16 @@ internal sealed class ScreenTools
                 var (ok, problem) = await Platform.CaptureAsync(CaptureKind.FullScreen, temp);
                 if (!ok)
                 {
-                    if (problem is not null) _host.Notify("Scrolling screenshot", problem, error: true);
+                    if (problem is not null) _host.Notify(Tr("Scrolling screenshot"), problem, error: true);
                     break;
                 }
                 var step = await Task.Run(() => Crop(temp, area, fullWidth, fullHeight) is { } bgra ? stitcher.Add(bgra) : (ScrollStitcher.Step?)null);
                 pill.SetStatus(step switch
                 {
-                    ScrollStitcher.Step.Lost => "Too fast: scroll back up a little",
-                    ScrollStitcher.Step.Full => "That's as tall as it goes",
-                    null => "Keep the pointer on this screen",
-                    _ => $"Scroll down slowly · {stitcher.Height:N0} px",
+                    ScrollStitcher.Step.Lost => Tr("Too fast: scroll back up a little"),
+                    ScrollStitcher.Step.Full => Tr("That's as tall as it goes"),
+                    null => Tr("Keep the pointer on this screen"),
+                    _ => Trf($"Scroll down slowly · {stitcher.Height:N0} px"),
                 });
                 if (step == ScrollStitcher.Step.Full) break;
                 await Task.WhenAny(done.Task, Task.Delay(60));
@@ -195,7 +195,7 @@ internal sealed class ScreenTools
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException or ArgumentException)
         {
             Log.Write(ex);
-            _host.Notify("Couldn't take the scrolling screenshot", ex.Message, error: true);
+            _host.Notify(Tr("Couldn't take the scrolling screenshot"), ex.Message, error: true);
         }
         finally
         {
@@ -236,27 +236,27 @@ internal sealed class ScreenTools
             var (ok, problem) = await Platform.CaptureAsync(CaptureKind.Area, temp);
             if (!ok)
             {
-                if (problem is not null) _host.Notify("QR code", problem, error: true);
+                if (problem is not null) _host.Notify(Tr("QR code"), problem, error: true);
                 return;
             }
             var found = await Task.Run(() => ReadCodes(temp));
             if (found.Count == 0)
             {
-                _host.Notify("No QR code found", "Select the whole code, with a little space around it.", error: true);
+                _host.Notify(Tr("No QR code found"), Tr("Select the whole code, with a little space around it."), error: true);
                 return;
             }
             var text = string.Join(Environment.NewLine, found);
             Platform.CopyText(text);
             var first = found[0].Trim();
             if (QrCodes.IsWebLink(first))
-                _host.Notify("Link copied · click to open", first, onClick: () => OpenLink(first));
+                _host.Notify(Tr("Link copied · click to open"), first, onClick: () => OpenLink(first));
             else
-                _host.Notify(found.Count == 1 ? "QR code copied" : $"{found.Count} codes copied", Wheel.Core.Ocr.OcrText.Preview(text));
+                _host.Notify(found.Count == 1 ? Tr("QR code copied") : Trf($"{found.Count} codes copied"), Wheel.Core.Ocr.OcrText.Preview(text));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
         {
             Log.Write(ex);
-            _host.Notify("Couldn't read the code", ex.Message, error: true);
+            _host.Notify(Tr("Couldn't read the code"), ex.Message, error: true);
         }
         finally
         {
@@ -268,8 +268,8 @@ internal sealed class ScreenTools
 
     private static System.Collections.Generic.IReadOnlyList<string> ReadCodes(string png)
     {
-        using var decoded = SKBitmap.Decode(png) ?? throw new IOException("Couldn't read the screenshot.");
-        using var bgra = decoded.Copy(SKColorType.Bgra8888) ?? throw new IOException("Couldn't read the screenshot.");
+        using var decoded = SKBitmap.Decode(png) ?? throw new IOException(Tr("Couldn't read the screenshot."));
+        using var bgra = decoded.Copy(SKColorType.Bgra8888) ?? throw new IOException(Tr("Couldn't read the screenshot."));
         var pixels = new byte[bgra.Width * bgra.Height * 4];
         for (var y = 0; y < bgra.Height; y++)
             System.Runtime.InteropServices.Marshal.Copy(bgra.GetPixels() + y * bgra.RowBytes, pixels, y * bgra.Width * 4, bgra.Width * 4);
@@ -299,19 +299,19 @@ internal sealed class ScreenTools
             var text = Platform.ReadClipboard()?.Text?.Trim();
             if (string.IsNullOrEmpty(text))
             {
-                _host.Notify("Copy something first", "Copy a link or some text, then choose Make QR.", error: true);
+                _host.Notify(Tr("Copy something first"), Tr("Copy a link or some text, then choose Make QR."), error: true);
                 return;
             }
             var (w, h, bgra) = QrCodes.Make(text);
             Directory.CreateDirectory(_host.CaptureFolder);
-            var path = OutputPaths.Unique(Path.Combine(_host.CaptureFolder, $"QR code {DateTime.Now:yyyy-MM-dd} at {DateTime.Now:HH.mm.ss}.png"));
+            var path = OutputPaths.Unique(Path.Combine(_host.CaptureFolder, FormattableString.Invariant($"QR code {DateTime.Now:yyyy-MM-dd} at {DateTime.Now:HH.mm.ss}.png")));
             ImageEngine.WriteRenderedPage(path, w, h, bgra, w * 4);
-            AppHistory.Record("Converted", path, null, "QR code: " + Wheel.Core.Ocr.OcrText.Preview(text, 50));
+            AppHistory.Record("Converted", path, null, Trf($"QR code: {Wheel.Core.Ocr.OcrText.Preview(text, 50)}"));
             _host.ShowPreview(path);
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            _host.Notify("Couldn't make a QR code", ex.Message, error: true);
+            _host.Notify(Tr("Couldn't make a QR code"), ex.Message, error: true);
         }
     }
 
@@ -329,8 +329,8 @@ internal sealed class ScreenTools
         var ffmpeg = FfmpegConverter.Locate();
         if (ffmpeg is null)
         {
-            _host.Notify("Screen recording needs ffmpeg",
-                OperatingSystem.IsMacOS() ? "Run: brew install ffmpeg-full, then reopen Desk Wheel." : "Run: winget install Gyan.FFmpeg, then reopen Desk Wheel.", error: true);
+            _host.Notify(Tr("Screen recording needs ffmpeg"),
+                OperatingSystem.IsMacOS() ? Tr("Run: brew install ffmpeg-full, then reopen Desk Wheel.") : Tr("Run: winget install Gyan.FFmpeg, then reopen Desk Wheel."), error: true);
             return;
         }
 
@@ -359,7 +359,7 @@ internal sealed class ScreenTools
                 var device = RecordingPlan.MacScreenDevice(list.ErrorTail + "\n" + list.Output, Platform.ScreenNumberUnderPointer());
                 if (device is null)
                 {
-                    _host.Notify("Couldn't find the screen to record", "ffmpeg didn't list this display. Try the main display.", error: true);
+                    _host.Notify(Tr("Couldn't find the screen to record"), Tr("ffmpeg didn't list this display. Try the main display."), error: true);
                     return;
                 }
                 args = RecordingPlan.Mac(device.Value, area, output, H264(ffmpeg));
@@ -382,7 +382,7 @@ internal sealed class ScreenTools
         catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             Log.Write(ex);
-            _host.Notify("Couldn't start recording", ex.Message, error: true);
+            _host.Notify(Tr("Couldn't start recording"), ex.Message, error: true);
             _host.RestoreChrome();
         }
         finally
@@ -415,7 +415,7 @@ internal sealed class ScreenTools
         _host.RestoreChrome();
         if (recording.Gif is { } gif && File.Exists(recording.Output) && new FileInfo(recording.Output).Length > 0)
         {
-            _host.Notify("Making the GIF…", Path.GetFileName(gif));
+            _host.Notify(Tr("Making the GIF…"), Path.GetFileName(gif));
             var made = FfmpegConverter.Locate() is { } ffmpeg
                 ? await ProcessRunner.RunAsync(ffmpeg, RecordingPlan.GifArgs(recording.Output, gif))
                 : null;
@@ -423,26 +423,26 @@ internal sealed class ScreenTools
             if (made is { ExitCode: 0 } && File.Exists(gif))
             {
                 AppHistory.Record("Screenshot", gif, null, "Screen recording (GIF)");
-                _host.Notify("GIF saved · click to show", $"{Path.GetFileName(gif)} · {new FileInfo(gif).Length / 1024.0 / 1024.0:0.#} MB",
+                _host.Notify(Tr("GIF saved · click to show"), Trf($"{Path.GetFileName(gif)} · {new FileInfo(gif).Length / 1024.0 / 1024.0:0.#} MB"),
                     onClick: () => Platform.Reveal(gif));
             }
             else
             {
                 Delete(gif);
-                _host.Notify("Couldn't make the GIF", made?.ErrorTail.Trim() is { Length: > 0 } why ? why : "ffmpeg is missing.", error: true);
+                _host.Notify(Tr("Couldn't make the GIF"), made?.ErrorTail.Trim() is { Length: > 0 } why ? why : Tr("ffmpeg is missing."), error: true);
             }
             return;
         }
         if (File.Exists(recording.Output) && new FileInfo(recording.Output).Length > 0)
         {
             AppHistory.Record("Screenshot", recording.Output, null, "Screen recording");
-            _host.Notify("Recording saved · click to show",
-                $"{Path.GetFileName(recording.Output)} · drop it on the button for GIF or a smaller MP4",
+            _host.Notify(Tr("Recording saved · click to show"),
+                Trf($"{Path.GetFileName(recording.Output)} · drop it on the button for GIF or a smaller MP4"),
                 onClick: () => Platform.Reveal(recording.Output));
         }
         else
         {
-            _host.Notify("The recording didn't work", recording.ErrorTail.Length > 0 ? recording.ErrorTail : "ffmpeg stopped without saving.", error: true);
+            _host.Notify(Tr("The recording didn't work"), recording.ErrorTail.Length > 0 ? recording.ErrorTail : Tr("ffmpeg stopped without saving."), error: true);
         }
     }
 
@@ -482,7 +482,7 @@ internal sealed class ScreenTools
                 CreateNoWindow = true,
             };
             foreach (var a in args) psi.ArgumentList.Add(a);
-            var process = Process.Start(psi) ?? throw new IOException("ffmpeg didn't start.");
+            var process = Process.Start(psi) ?? throw new IOException(Tr("ffmpeg didn't start."));
             var recording = new Recording(process, output);
             process.ErrorDataReceived += (_, e) =>
             {
@@ -534,7 +534,7 @@ internal sealed class RecordingPill : Window
     private readonly bool _status;
 
     /// <summary>A recording timer with Stop, or (with <paramref name="status"/>) a status line and a button.</summary>
-    public RecordingPill(Action stop, string button = "Stop", string? status = null)
+    public RecordingPill(Action stop, string? button = null, string? status = null)
     {
         _status = status is not null;
         SystemDecorations = SystemDecorations.None;
@@ -547,7 +547,7 @@ internal sealed class RecordingPill : Window
 
         var stopButton = new Button
         {
-            Content = button, Padding = new Thickness(12, 4), Foreground = Brushes.White,
+            Content = button ?? Tr("Stop"), Padding = new Thickness(12, 4), Foreground = Brushes.White,
             Background = new SolidColorBrush(_status ? Color.FromRgb(0x2F, 0x6F, 0xEB) : Color.FromRgb(0xE5, 0x38, 0x3B)),
         };
         stopButton.Click += (_, _) => stop();

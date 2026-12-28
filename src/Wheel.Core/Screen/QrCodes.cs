@@ -32,8 +32,8 @@ public static class QrCodes
     /// <summary>A QR code for <paramref name="text"/>: square BGRA pixels, black on white, with a quiet margin.</summary>
     public static (int Width, int Height, byte[] Bgra) Make(string text, int size = 720)
     {
-        if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException("There's no text to put in a QR code.");
-        if (text.Length > MaxTextLength) throw new ArgumentException($"That's too much text for a QR code (over {MaxTextLength} characters).");
+        if (string.IsNullOrWhiteSpace(text)) throw new ArgumentException(Tr("There's no text to put in a QR code."));
+        if (text.Length > MaxTextLength) throw new ArgumentException(Trf($"That's too much text for a QR code (over {MaxTextLength} characters)."));
         var writer = new BarcodeWriterPixelData
         {
             Format = BarcodeFormat.QR_CODE,

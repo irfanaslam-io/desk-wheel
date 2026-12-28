@@ -76,7 +76,7 @@ internal sealed class PlayerWindow : Window
         _snapshotFolder = snapshotFolder;
         _playlist = playlist.ToList();
         _index = _playlist.Count == 0 ? 0 : Math.Clamp(start, 0, _playlist.Count - 1);
-        Ui.Window(this, "Desk Wheel Player");
+        Ui.Window(this, Tr("Desk Wheel Player"));
         Width = 1040;
         Height = 640;
         MinWidth = 520;
@@ -99,9 +99,9 @@ internal sealed class PlayerWindow : Window
         };
 
         // ---- top: name, playlist and always-on-top
-        var openFiles = Overlay(IconKind.Folder, "Open files… (" + (OperatingSystem.IsMacOS() ? "⌘O" : "Ctrl+O") + ")", () => _ = PickFilesAsync());
-        var pin = Overlay(IconKind.Pin, "Keep on top", () => { Topmost = !Topmost; Osd(Topmost ? "Kept on top" : "Not on top"); });
-        var listButton = Overlay(IconKind.List, "Playlist (L)", TogglePlaylist);
+        var openFiles = Overlay(IconKind.Folder, Trf($"Open files… ({(OperatingSystem.IsMacOS() ? "⌘O" : "Ctrl+O")})"), () => _ = PickFilesAsync());
+        var pin = Overlay(IconKind.Pin, Tr("Keep on top"), () => { Topmost = !Topmost; Osd(Topmost ? Tr("Kept on top") : Tr("Not on top")); });
+        var listButton = Overlay(IconKind.List, Tr("Playlist (L)"), TogglePlaylist);
         _top = new Border
         {
             VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(16, 10, 10, 26),
@@ -114,17 +114,17 @@ internal sealed class PlayerWindow : Window
         };
 
         // ---- bottom: seek bar and controls
-        _playButton = Overlay(IconKind.Pause, "Play / pause (Space)", TogglePlay, 22);
-        _muteButton = Overlay(IconKind.Volume, "Mute (M)", ToggleMute);
-        _repeatButton = Overlay(IconKind.Repeat, "A-B repeat (R): first press marks the start, second the end, third clears", ABRepeat);
-        var speed = Overlay(IconKind.Speed, "Speed ([ and ])", () => { });
+        _playButton = Overlay(IconKind.Pause, Tr("Play / pause (Space)"), TogglePlay, 22);
+        _muteButton = Overlay(IconKind.Volume, Tr("Mute (M)"), ToggleMute);
+        _repeatButton = Overlay(IconKind.Repeat, Tr("A-B repeat (R): first press marks the start, second the end, third clears"), ABRepeat);
+        var speed = Overlay(IconKind.Speed, Tr("Speed ([ and ])"), () => { });
         speed.Flyout = SpeedMenu();
-        var subtitles = Overlay(IconKind.Subtitles, "Subtitles (S)", () => { });
+        var subtitles = Overlay(IconKind.Subtitles, Tr("Subtitles (S)"), () => { });
         subtitles.Flyout = SubtitlesMenu();
-        var audio = Overlay(IconKind.Music, "Audio track and equalizer", () => { });
+        var audio = Overlay(IconKind.Music, Tr("Audio track and equalizer"), () => { });
         audio.Flyout = AudioMenu();
-        var snapshot = Overlay(IconKind.Camera, "Save this frame as a picture (P)", Snapshot);
-        var full = Overlay(IconKind.Expand, "Full screen (F or double-click)", ToggleFullScreen);
+        var snapshot = Overlay(IconKind.Camera, Tr("Save this frame as a picture (P)"), Snapshot);
+        var full = Overlay(IconKind.Expand, Tr("Full screen (F or double-click)"), ToggleFullScreen);
         _volumeSlider.Value = _volume;
         _volumeSlider.PropertyChanged += (_, e) =>
         {
@@ -145,11 +145,11 @@ internal sealed class PlayerWindow : Window
             Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                Overlay(IconKind.Previous, "Previous (P / Page Up)", () => Go(-1)),
-                Overlay(IconKind.Rewind, "Back 10 seconds (←)", () => Skip(-10)),
+                Overlay(IconKind.Previous, Tr("Previous (P / Page Up)"), () => Go(-1)),
+                Overlay(IconKind.Rewind, Tr("Back 10 seconds (←)"), () => Skip(-10)),
                 _playButton,
-                Overlay(IconKind.FastForward, "Forward 10 seconds (→)", () => Skip(10)),
-                Overlay(IconKind.Next, "Next (N / Page Down)", () => Go(1)),
+                Overlay(IconKind.FastForward, Tr("Forward 10 seconds (→)"), () => Skip(10)),
+                Overlay(IconKind.Next, Tr("Next (N / Page Down)"), () => Go(1)),
                 _time,
             },
         };
@@ -183,7 +183,7 @@ internal sealed class PlayerWindow : Window
 
         // ---- nothing playing yet: drop, open or paste
         var paste = OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V";
-        var openButton = Ui.Primary("Open…", () => _ = PickFilesAsync(), IconKind.Folder);
+        var openButton = Ui.Primary(Tr("Open…"), () => _ = PickFilesAsync(), IconKind.Folder);
         openButton.HorizontalAlignment = HorizontalAlignment.Center;
         _empty = new StackPanel
         {
@@ -191,8 +191,8 @@ internal sealed class PlayerWindow : Window
             Children =
             {
                 Center(WhiteIcon(IconKind.Play, 56)),
-                new TextBlock { Text = "Drop videos or music here", FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center },
-                new TextBlock { Text = $"or paste copied files with {paste}", FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(0xA0, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = Tr("Drop videos or music here"), FontSize = 20, FontWeight = FontWeight.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = Trf($"or paste copied files with {paste}"), FontSize = 13, Foreground = new SolidColorBrush(Color.FromArgb(0xA0, 0xFF, 0xFF, 0xFF)), HorizontalAlignment = HorizontalAlignment.Center },
                 openButton,
                 _recent,
             },
@@ -222,7 +222,7 @@ internal sealed class PlayerWindow : Window
         _hide.Tick += (_, _) => HideControls();
         _osdTimer.Tick += (_, _) => { _osdBox.IsVisible = false; _osdTimer.Stop(); };
         _player.EndReached += (_, _) => Dispatcher.UIThread.Post(() => { Forget(Current); Go(1, atEnd: true); });
-        _player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() => Osd($"Can't play {Path.GetFileName(Current)}"));
+        _player.EncounteredError += (_, _) => Dispatcher.UIThread.Post(() => Osd(Trf($"Can't play {Path.GetFileName(Current)}")));
         _player.Playing += (_, _) => Dispatcher.UIThread.Post(() => _playButton.Content = WhiteIcon(IconKind.Pause, 22));
         _player.Paused += (_, _) => Dispatcher.UIThread.Post(() => { _playButton.Content = WhiteIcon(IconKind.Play, 22); ShowControls(); });
         Closing += (_, _) => Remember();
@@ -255,9 +255,9 @@ internal sealed class PlayerWindow : Window
         _video.Source = null;
         _audioArt.IsVisible = isAudio;
         _audioTitle.Text = Path.GetFileNameWithoutExtension(path);
-        _audioDetail.Text = _playlist.Count > 1 ? $"{_index + 1} of {_playlist.Count}" : "";
+        _audioDetail.Text = _playlist.Count > 1 ? Trf($"{_index + 1} of {_playlist.Count}") : "";
         _title.Text = Path.GetFileName(path);
-        Title = Path.GetFileName(path) + " · Desk Wheel Player";
+        Title = Trf($"{Path.GetFileName(path)} · Desk Wheel Player");
         _list.SelectedIndex = _index;
 
         var old = _media;
@@ -268,7 +268,7 @@ internal sealed class PlayerWindow : Window
         if (PlayerMemory.Get(path) is { } resume)
         {
             _player.Time = resume;
-            Osd($"Carrying on from {Clock(resume)} (Home to start over)");
+            Osd(Trf($"Carrying on from {Clock(resume)} (Home to start over)"));
         }
         ShowControls();
     }
@@ -279,12 +279,12 @@ internal sealed class PlayerWindow : Window
         _empty.IsVisible = true;
         _audioArt.IsVisible = false;
         _video.Source = null;
-        _title.Text = "Desk Wheel Player";
+        _title.Text = Tr("Desk Wheel Player");
         _recent.Children.Clear();
         var recent = PlayerMemory.Recent().Where(File.Exists).Take(6).ToList();
         if (recent.Count > 0)
         {
-            _recent.Children.Add(new TextBlock { Text = "RECENT", FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)), Margin = new Thickness(0, 14, 0, 4), HorizontalAlignment = HorizontalAlignment.Center });
+            _recent.Children.Add(new TextBlock { Text = Tr("RECENT"), FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)), Margin = new Thickness(0, 14, 0, 4), HorizontalAlignment = HorizontalAlignment.Center });
             foreach (var path in recent)
             {
                 var b = new Button
@@ -306,7 +306,7 @@ internal sealed class PlayerWindow : Window
         var playable = paths.Where(p => File.Exists(p) && IsPlayable(p)).ToList();
         if (playable.Count == 0)
         {
-            Osd("Those aren't videos or music");
+            Osd(Tr("Those aren't videos or music"));
             return;
         }
         if (_playlist.Count == 0)
@@ -327,11 +327,11 @@ internal sealed class PlayerWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Play", AllowMultiple = true,
+            Title = Tr("Play"), AllowMultiple = true,
             FileTypeFilter =
             [
-                new FilePickerFileType("Videos and music") { Patterns = MediaPatterns() },
-                new FilePickerFileType("All files") { Patterns = ["*"] },
+                new FilePickerFileType(Tr("Videos and music")) { Patterns = MediaPatterns() },
+                new FilePickerFileType(Tr("All files")) { Patterns = ["*"] },
             ],
         });
         var paths = files.Select(f => f.TryGetLocalPath()).OfType<string>().ToList();
@@ -355,7 +355,7 @@ internal sealed class PlayerWindow : Window
             _player.Stop();
             _playButton.Content = WhiteIcon(IconKind.Play, 22);
             ShowControls();
-            Osd(_playlist.Count > 1 ? "End of the playlist" : "Finished");
+            Osd(_playlist.Count > 1 ? Tr("End of the playlist") : Tr("Finished"));
         }
     }
 
@@ -404,7 +404,7 @@ internal sealed class PlayerWindow : Window
     {
         _player.Mute = !_player.Mute;
         UpdateMuteIcon();
-        Osd(_player.Mute ? "Muted" : $"Volume {_player.Volume}%");
+        Osd(_player.Mute ? Tr("Muted") : Trf($"Volume {_player.Volume}%"));
     }
 
     private void UpdateMuteIcon() => _muteButton.Content = WhiteIcon(_player.Mute || _volume == 0 ? IconKind.Mute : IconKind.Volume, 18);
@@ -412,13 +412,13 @@ internal sealed class PlayerWindow : Window
     private void ChangeVolume(int by)
     {
         _volumeSlider.Value = Math.Clamp(_volume + by, 0, 125);
-        Osd($"Volume {(int)_volumeSlider.Value}%");
+        Osd(Trf($"Volume {(int)_volumeSlider.Value}%"));
     }
 
     private void SetSpeed(double speed)
     {
         _player.SetRate((float)speed);
-        Osd($"Speed {speed:0.##}×");
+        Osd(Trf($"Speed {speed:0.##}×"));
     }
 
     private void StepSpeed(int direction)
@@ -430,9 +430,9 @@ internal sealed class PlayerWindow : Window
 
     private void ABRepeat()
     {
-        if (_loopA is null) { _loopA = _player.Time; Osd($"Repeat from {Clock(_loopA.Value)}… press again at the end"); }
-        else if (_loopB is null && _player.Time > _loopA + 500) { _loopB = _player.Time; _player.Time = _loopA.Value; Osd($"Repeating {Clock(_loopA.Value)} – {Clock(_loopB.Value)}"); }
-        else { _loopA = _loopB = null; Osd("Repeat off"); }
+        if (_loopA is null) { _loopA = _player.Time; Osd(Trf($"Repeat from {Clock(_loopA.Value)}… press again at the end")); }
+        else if (_loopB is null && _player.Time > _loopA + 500) { _loopB = _player.Time; _player.Time = _loopA.Value; Osd(Trf($"Repeating {Clock(_loopA.Value)} – {Clock(_loopB.Value)}")); }
+        else { _loopA = _loopB = null; Osd(Tr("Repeat off")); }
         UpdateRepeat();
     }
 
@@ -443,7 +443,7 @@ internal sealed class PlayerWindow : Window
     {
         if (_video.Source is not WriteableBitmap frame)
         {
-            Osd("No picture to save");
+            Osd(Tr("No picture to save"));
             return;
         }
         try
@@ -453,11 +453,11 @@ internal sealed class PlayerWindow : Window
                 $"{Path.GetFileNameWithoutExtension(Current)} at {Clock(_player.Time).Replace(':', '.')}.png"));
             frame.Save(path);
             AppHistory.Record("Screenshot", path, Current, "Frame from the player");
-            Osd("Frame saved · " + Path.GetFileName(path));
+            Osd(Trf($"Frame saved · {Path.GetFileName(path)}"));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Osd("Couldn't save the frame: " + ex.Message);
+            Osd(Trf($"Couldn't save the frame: {ex.Message}"));
         }
     }
 
@@ -471,7 +471,7 @@ internal sealed class PlayerWindow : Window
             menu.Items.Clear();
             foreach (var s in Speeds)
             {
-                var item = new MenuItem { Header = s == 1 ? "Normal" : $"{s:0.##}×", Icon = Math.Abs(_player.Rate - s) < 0.01 ? Ui.Icon(IconKind.Check, 14) : null };
+                var item = new MenuItem { Header = s == 1 ? Tr("Normal") : $"{s:0.##}×", Icon = Math.Abs(_player.Rate - s) < 0.01 ? Ui.Icon(IconKind.Check, 14) : null };
                 item.Click += (_, _) => SetSpeed(s);
                 menu.Items.Add(item);
             }
@@ -488,19 +488,19 @@ internal sealed class PlayerWindow : Window
             foreach (var track in _player.SpuDescription)
             {
                 var id = track.Id;
-                var item = new MenuItem { Header = id < 0 ? "Off" : track.Name, Icon = _player.Spu == id ? Ui.Icon(IconKind.Check, 14) : null };
-                item.Click += (_, _) => { _player.SetSpu(id); Osd(id < 0 ? "Subtitles off" : "Subtitles: " + track.Name); };
+                var item = new MenuItem { Header = id < 0 ? Tr("Off") : track.Name, Icon = _player.Spu == id ? Ui.Icon(IconKind.Check, 14) : null };
+                item.Click += (_, _) => { _player.SetSpu(id); Osd(id < 0 ? Tr("Subtitles off") : Trf($"Subtitles: {track.Name}")); };
                 menu.Items.Add(item);
             }
-            if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = "No subtitles in this file", IsEnabled = false });
+            if (menu.Items.Count == 0) menu.Items.Add(new MenuItem { Header = Tr("No subtitles in this file"), IsEnabled = false });
             menu.Items.Add(new Separator());
-            var load = new MenuItem { Header = "Add a subtitle file…" };
+            var load = new MenuItem { Header = Tr("Add a subtitle file…") };
             load.Click += async (_, _) => await LoadSubtitlesAsync();
             menu.Items.Add(load);
-            foreach (var (label, delta) in new[] { ("Subtitles earlier (−0.5 s)", -500_000L), ("Subtitles later (+0.5 s)", 500_000L) })
+            foreach (var (label, delta) in new[] { (Tr("Subtitles earlier (−0.5 s)"), -500_000L), (Tr("Subtitles later (+0.5 s)"), 500_000L) })
             {
                 var shift = new MenuItem { Header = label };
-                shift.Click += (_, _) => { _player.SetSpuDelay(_player.SpuDelay + delta); Osd($"Subtitle delay {_player.SpuDelay / 1_000_000.0:+0.0;−0.0;0} s"); };
+                shift.Click += (_, _) => { _player.SetSpuDelay(_player.SpuDelay + delta); Osd(Trf($"Subtitle delay {_player.SpuDelay / 1_000_000.0:+0.0;−0.0;0} s")); };
                 menu.Items.Add(shift);
             }
         };
@@ -511,14 +511,14 @@ internal sealed class PlayerWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Subtitle file", AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("Subtitles") { Patterns = ["*.srt", "*.vtt", "*.ass", "*.ssa", "*.sub", "*.idx", "*.txt"] }],
+            Title = Tr("Subtitle file"), AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(Tr("Subtitles")) { Patterns = ["*.srt", "*.vtt", "*.ass", "*.ssa", "*.sub", "*.idx", "*.txt"] }],
             SuggestedStartLocation = await StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(Current)!),
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path)
         {
             _player.AddSlave(MediaSlaveType.Subtitle, new Uri(path).AbsoluteUri, true);
-            Osd("Subtitles: " + Path.GetFileName(path));
+            Osd(Trf($"Subtitles: {Path.GetFileName(path)}"));
         }
     }
 
@@ -535,14 +535,14 @@ internal sealed class PlayerWindow : Window
                 {
                     var id = track.Id;
                     var item = new MenuItem { Header = track.Name, Icon = _player.AudioTrack == id ? Ui.Icon(IconKind.Check, 14) : null };
-                    item.Click += (_, _) => { _player.SetAudioTrack(id); Osd("Audio: " + track.Name); };
+                    item.Click += (_, _) => { _player.SetAudioTrack(id); Osd(Trf($"Audio: {track.Name}")); };
                     menu.Items.Add(item);
                 }
                 menu.Items.Add(new Separator());
             }
-            var eq = new MenuItem { Header = "Equalizer" };
-            var off = new MenuItem { Header = "Off", Icon = _equalizer == uint.MaxValue ? Ui.Icon(IconKind.Check, 14) : null };
-            off.Click += (_, _) => { _equalizer = uint.MaxValue; _player.UnsetEqualizer(); Osd("Equalizer off"); };
+            var eq = new MenuItem { Header = Tr("Equalizer") };
+            var off = new MenuItem { Header = Tr("Off"), Icon = _equalizer == uint.MaxValue ? Ui.Icon(IconKind.Check, 14) : null };
+            off.Click += (_, _) => { _equalizer = uint.MaxValue; _player.UnsetEqualizer(); Osd(Tr("Equalizer off")); };
             eq.Items.Add(off);
             using (var names = new Equalizer())
             {
@@ -556,7 +556,7 @@ internal sealed class PlayerWindow : Window
                         _equalizer = preset;
                         using var e = new Equalizer(preset);
                         _player.SetEqualizer(e);
-                        Osd("Equalizer: " + name);
+                        Osd(Trf($"Equalizer: {name}"));
                     };
                     eq.Items.Add(item);
                 }
@@ -626,7 +626,7 @@ internal sealed class PlayerWindow : Window
         if (command && e.Key == Key.V)
         {
             if (_platform.ReadClipboard()?.Files is { Length: > 0 } copied) Add(copied);
-            else Osd("Copy a video or song in " + (OperatingSystem.IsMacOS() ? "Finder" : "File Explorer") + " first");
+            else Osd(Trf($"Copy a video or song in {(OperatingSystem.IsMacOS() ? Tr("Finder") : Tr("File Explorer"))} first"));
             e.Handled = true;
             return;
         }
@@ -659,7 +659,7 @@ internal sealed class PlayerWindow : Window
             case Key.P: Snapshot(); break;
             case Key.L: TogglePlaylist(); break;
             case Key.S: _player.SetSpu(NextSubtitle()); break;
-            case Key.Home: _player.Time = 0; Osd("From the start"); break;
+            case Key.Home: _player.Time = 0; Osd(Tr("From the start")); break;
             case Key.OemPeriod when !_player.IsPlaying: _player.NextFrame(); break;
             default: return;
         }
@@ -670,10 +670,10 @@ internal sealed class PlayerWindow : Window
     private int NextSubtitle()
     {
         var tracks = _player.SpuDescription.Select(t => t.Id).ToList();
-        if (tracks.Count == 0) { Osd("No subtitles in this file"); return -1; }
+        if (tracks.Count == 0) { Osd(Tr("No subtitles in this file")); return -1; }
         var next = tracks[(tracks.IndexOf(_player.Spu) + 1) % tracks.Count];
         var name = _player.SpuDescription.FirstOrDefault(t => t.Id == next).Name;
-        Osd(next < 0 ? "Subtitles off" : "Subtitles: " + name);
+        Osd(next < 0 ? Tr("Subtitles off") : Trf($"Subtitles: {name}"));
         return next;
     }
 

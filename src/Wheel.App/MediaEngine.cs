@@ -43,7 +43,7 @@ internal static class MediaEngine
         else if (OperatingSystem.IsLinux()) folder = SystemLibVlc();
         if (folder is null)
         {
-            problem = "The media player isn't downloaded yet.";
+            problem = Tr("The media player isn't downloaded yet.");
             return null; // not remembered: it can be downloaded now
         }
         return LoadFrom(folder, out problem);
@@ -72,7 +72,7 @@ internal static class MediaEngine
         catch (Exception ex) when (ex is VLCException or DllNotFoundException or EntryPointNotFoundException or BadImageFormatException or InvalidOperationException or IOException)
         {
             Log.Write(ex);
-            _problem = problem = "The media player engine didn't start: " + ex.Message + " Remove it in Settings and download it again.";
+            _problem = problem = Trf($"The media player engine didn't start: {ex.Message} Remove it in Settings and download it again.");
             return null;
         }
     }

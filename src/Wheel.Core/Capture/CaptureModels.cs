@@ -26,7 +26,7 @@ public static class CaptureNaming
     {
         Directory.CreateDirectory(folder);
         // Dots, not colons: colons aren't allowed in Windows file names and show as slashes in Finder.
-        var name = $"Screenshot {when:yyyy-MM-dd} at {when:HH.mm.ss}.png";
+        var name = FormattableString.Invariant($"Screenshot {when:yyyy-MM-dd} at {when:HH.mm.ss}.png");
         return OutputPaths.Unique(Path.Combine(folder, name));
     }
 }

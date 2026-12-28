@@ -37,7 +37,7 @@ internal sealed class PlayerDownloadWindow : Window
         _platform = platform;
         _file = file;
         _play = play;
-        Ui.Window(this, "Desk Wheel Player");
+        Ui.Window(this, Tr("Desk Wheel Player"));
         Width = 520;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
@@ -45,12 +45,12 @@ internal sealed class PlayerDownloadWindow : Window
 
         var pack = MediaEngine.Pack;
         var download = pack.ForThisComputer;
-        var system = OperatingSystem.IsMacOS() ? "Open in QuickTime" : "Open in the system player";
-        _download = Ui.Primary(download is null ? "Not available here" : $"Download and play ({DiskScanner.FormatSize(download.Size)})", () => _ = DownloadAsync(), IconKind.Save);
+        var system = OperatingSystem.IsMacOS() ? Tr("Open in QuickTime") : Tr("Open in the system player");
+        _download = Ui.Primary(download is null ? Tr("Not available here") : Trf($"Download and play ({DiskScanner.FormatSize(download.Size)})"), () => _ = DownloadAsync(), IconKind.Save);
         _download.IsVisible = download is not null;
         _system = Ui.Secondary(system, () => { if (_file is not null) _platform.OpenFile(_file); Close(); }, IconKind.Eye);
         _system.IsVisible = file is not null;
-        var cancel = Ui.Ghost("Not now", () => { _cts?.Cancel(); Close(); });
+        var cancel = Ui.Ghost(Tr("Not now"), () => { _cts?.Cancel(); Close(); });
 
         _thumb = new Border
         {
@@ -59,15 +59,13 @@ internal sealed class PlayerDownloadWindow : Window
         };
         ((Control)_thumb.Child!).HorizontalAlignment = HorizontalAlignment.Center;
         ((Control)_thumb.Child!).VerticalAlignment = VerticalAlignment.Center;
-        var name = new TextBlock { Text = file is null ? "Desk Wheel Player" : Path.GetFileName(file), FontWeight = FontWeight.SemiBold, Foreground = Ui.Text, TextTrimming = TextTrimming.CharacterEllipsis };
+        var name = new TextBlock { Text = file is null ? Tr("Desk Wheel Player") : Path.GetFileName(file), FontWeight = FontWeight.SemiBold, Foreground = Ui.Text, TextTrimming = TextTrimming.CharacterEllipsis };
         var detail = Ui.Caption("", wrap: false);
 
         var explain = Ui.Body(download is null
-            ? file is null ? "Desk Wheel's player isn't available for this computer yet."
-                : $"Desk Wheel's player isn't available for this computer yet. You can {char.ToLowerInvariant(system[0])}{system[1..]} instead."
-            : "Desk Wheel's player plays every kind of video and music (MKV, MP4, AVI, WebM, FLAC…) with subtitles, " +
-              "speed, equalizer and more. It needs its engine first: a one-time download from Desk Wheel's GitHub " +
-              $"page ({DiskScanner.FormatSize(download.Size)}, VLC by VideoLAN, free and open source). Remove it any time in Settings.");
+            ? file is null ? Tr("Desk Wheel's player isn't available for this computer yet.")
+                : Trf($"Desk Wheel's player isn't available for this computer yet. You can {char.ToLowerInvariant(system[0])}{system[1..]} instead.")
+            : Trf($"Desk Wheel's player plays every kind of video and music (MKV, MP4, AVI, WebM, FLAC…) with subtitles, speed, equalizer and more. It needs its engine first: a one-time download from Desk Wheel's GitHub page ({DiskScanner.FormatSize(download.Size)}, VLC by VideoLAN, free and open source). Remove it any time in Settings."));
 
         Content = new StackPanel
         {
@@ -119,12 +117,12 @@ internal sealed class PlayerDownloadWindow : Window
         _cts = new CancellationTokenSource();
         _download.IsEnabled = _system.IsEnabled = false;
         _progress.IsVisible = true;
-        _status.Text = "Connecting…";
+        _status.Text = Tr("Connecting…");
         _status.Foreground = Ui.Muted;
         var progress = new Progress<PackProgress>(p =>
         {
             _progress.Value = p.Total > 0 ? (double)p.Done / p.Total : 0;
-            _status.Text = p.Unpacking ? "Unpacking…" : $"{DiskScanner.FormatSize(p.Done)} of {DiskScanner.FormatSize(p.Total)}";
+            _status.Text = p.Unpacking ? Tr("Unpacking…") : Trf($"{DiskScanner.FormatSize(p.Done)} of {DiskScanner.FormatSize(p.Total)}");
         });
         try
         {
@@ -135,20 +133,20 @@ internal sealed class PlayerDownloadWindow : Window
         }
         catch (OperationCanceledException)
         {
-            _status.Text = "Download stopped.";
+            _status.Text = Tr("Download stopped.");
         }
         catch (Exception ex) when (ex is IOException or System.Net.Http.HttpRequestException or UnauthorizedAccessException or InvalidOperationException)
         {
             Log.Write(ex);
             _status.Text = ex is System.Net.Http.HttpRequestException
-                ? "Couldn't reach GitHub. Check the internet connection and try again."
+                ? Tr("Couldn't reach GitHub. Check the internet connection and try again.")
                 : ex.Message;
             _status.Foreground = Ui.DangerText;
-            _download.Content = "Try again";
+            _download.Content = Tr("Try again");
         }
         finally
         {
-            _progress.IsVisible = _cts?.IsCancellationRequested == false && _status.Text == "Unpacking…";
+            _progress.IsVisible = _cts?.IsCancellationRequested == false && _status.Text == Tr("Unpacking…");
             _download.IsEnabled = _system.IsEnabled = true;
         }
     }

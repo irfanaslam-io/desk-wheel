@@ -23,6 +23,12 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Tr("…") and Trf($"…"): the interface in the chosen language. -->
+    <Using Include="Wheel.Core.Lang" Static="true" />
+    <Using Include="Wheel.Core.Lang" Alias="Lang" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- Avalonia brings SkiaSharp, which the image engine uses directly. -->
     <PackageReference Include="Avalonia" Version="11.3.0" />
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />

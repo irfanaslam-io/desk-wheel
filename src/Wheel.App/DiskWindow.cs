@@ -54,13 +54,13 @@ internal sealed class DiskWindow : Window
     private DateTime _trashArmed;
     private bool _largest;
     private IReadOnlyList<DiskNode> _visible = [];
-    private readonly ToggleButton _largestToggle = new() { Content = "Largest files", Padding = new Thickness(10, 4) };
+    private readonly ToggleButton _largestToggle = new() { Content = Tr("Largest files"), Padding = new Thickness(10, 4) };
 
     public DiskWindow(IPlatform platform, string folder, Action<IReadOnlyList<string>> openWheel)
     {
         _platform = platform;
         _openWheel = openWheel;
-        Ui.Window(this, "Disk Space");
+        Ui.Window(this, Tr("Disk Space"));
         Width = 1180;
         Height = 760;
         MinWidth = 760;
@@ -68,14 +68,14 @@ internal sealed class DiskWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         // ---- top: where we are, and what to scan
-        _up = Ui.IconButton(IconKind.Back, "Up a folder (Backspace)", GoUp);
-        var rescan = Ui.IconButton(IconKind.Refresh, "Scan again", () => { if (_root is not null) StartScan(_current?.FullPath ?? _root.FullPath); });
-        _cancel = Ui.Ghost("Stop", () => _scan?.Cancel(), IconKind.Close, "Stop scanning");
+        _up = Ui.IconButton(IconKind.Back, Tr("Up a folder (Backspace)"), GoUp);
+        var rescan = Ui.IconButton(IconKind.Refresh, Tr("Scan again"), () => { if (_root is not null) StartScan(_current?.FullPath ?? _root.FullPath); });
+        _cancel = Ui.Ghost(Tr("Stop"), () => _scan?.Cancel(), IconKind.Close, Tr("Stop scanning"));
         _cancel.IsVisible = false;
-        var choose = Ui.Secondary("Scan…", () => { }, IconKind.Folder, "Scan a drive or folder");
+        var choose = Ui.Secondary(Tr("Scan…"), () => { }, IconKind.Folder, Tr("Scan a drive or folder"));
         choose.Flyout = PlacesMenu();
         var top = new DockPanel { Margin = new Thickness(16, 12, 16, 6), LastChildFill = true };
-        ToolTip.SetTip(_largestToggle, "The biggest files anywhere in this folder, in one list");
+        ToolTip.SetTip(_largestToggle, Tr("The biggest files anywhere in this folder, in one list"));
         _largestToggle.IsCheckedChanged += (_, _) => { _largest = _largestToggle.IsChecked == true; _selection.Clear(); FillRows(); UpdateSelection(); };
         top.Children.Add(Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _cancel, _largestToggle, rescan, choose } }, Dock.Right));
         top.Children.Add(Docked(_up, Dock.Left));
@@ -89,9 +89,9 @@ internal sealed class DiskWindow : Window
 
         // ---- left: the list
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,100,90,110"), Margin = new Thickness(14, 4, 14, 4) };
-        AddCell(header, Ui.Label("NAME"), 1);
-        AddCell(header, Right(Ui.Label("SIZE")), 2);
-        AddCell(header, Ui.Label("KIND"), 4, new Thickness(12, 0, 0, 0));
+        AddCell(header, Ui.Label(Tr("NAME")), 1);
+        AddCell(header, Right(Ui.Label(Tr("SIZE"))), 2);
+        AddCell(header, Ui.Label(Tr("KIND")), 4, new Thickness(12, 0, 0, 0));
         var list = new DockPanel();
         list.Children.Add(Docked(header, Dock.Top));
         list.Children.Add(new ScrollViewer { Content = _rows, Padding = new Thickness(0, 0, 0, 8) });
@@ -118,10 +118,10 @@ internal sealed class DiskWindow : Window
             Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center,
             Children = { _selectionText, _selectionActions },
         };
-        _trayReview = Ui.Ghost("Review", () => { }, IconKind.Eye, "See and change what's collected");
+        _trayReview = Ui.Ghost(Tr("Review"), () => { }, IconKind.Eye, Tr("See and change what's collected"));
         _trayReview.Flyout = new Flyout { Placement = PlacementMode.TopEdgeAlignedRight };
         _trayReview.Click += (_, _) => FillReview();
-        _trayTrash = Ui.Secondary($"Move to {_platform.TrashName}", () => _ = TrashCollectedAsync(), IconKind.Trash);
+        _trayTrash = Ui.Secondary(Trf($"Move to {_platform.TrashName}"), () => _ = TrashCollectedAsync(), IconKind.Trash);
         _tray = new Border
         {
             CornerRadius = new CornerRadius(18), BorderThickness = new Thickness(1.5), BorderBrush = Ui.LineStrong,
@@ -144,8 +144,7 @@ internal sealed class DiskWindow : Window
             _tray.BorderBrush = Ui.LineStrong;
             if (e.Data.Contains(DragFormat)) Collect(_selection.ToList());
         });
-        ToolTip.SetTip(_tray, "Drag items here (or press C) to collect them from any folder, then move them all to the "
-                              + _platform.TrashName + " at once");
+        ToolTip.SetTip(_tray, Trf($"Drag items here (or press C) to collect them from any folder, then move them all to the {_platform.TrashName} at once"));
 
         var bottom = new DockPanel { Margin = new Thickness(14, 8, 14, 10) };
         bottom.Children.Add(Docked(_tray, Dock.Right));
@@ -174,11 +173,11 @@ internal sealed class DiskWindow : Window
         var cts = new CancellationTokenSource();
         _scan = cts;
         _progress.IsVisible = _cancel.IsVisible = true;
-        _status.Text = $"Scanning {folder}…";
+        _status.Text = Trf($"Scanning {folder}…");
         var progress = new Progress<ScanProgress>(p =>
         {
             if (cts.IsCancellationRequested) return;
-            _status.Text = $"Scanning… {p.Files:N0} files · {DiskScanner.FormatSize(p.Bytes)} · {Shorten(p.Current)}";
+            _status.Text = Trf($"Scanning… {p.Files:N0} files · {DiskScanner.FormatSize(p.Bytes)} · {Shorten(p.Current)}");
         });
         _ = Run();
 
@@ -199,7 +198,7 @@ internal sealed class DiskWindow : Window
             }
             catch (OperationCanceledException)
             {
-                if (ReferenceEquals(_scan, cts)) _status.Text = _root is null ? "Stopped." : StatusLine();
+                if (ReferenceEquals(_scan, cts)) _status.Text = _root is null ? Tr("Stopped.") : StatusLine();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -217,12 +216,12 @@ internal sealed class DiskWindow : Window
     private string StatusLine()
     {
         if (_current is null) return "";
-        var line = $"{DiskScanner.FormatSize(_current.Size)} · {_current.FileCount:N0} files";
-        if (ReferenceEquals(_current, _root) && _freeSpace > 0) line += $" · {DiskScanner.FormatSize(_freeSpace)} free";
+        var line = Trf($"{DiskScanner.FormatSize(_current.Size)} · {_current.FileCount:N0} files");
+        if (ReferenceEquals(_current, _root) && _freeSpace > 0) line += Trf($" · {DiskScanner.FormatSize(_freeSpace)} free");
         if (_current.Incomplete)
             line += OperatingSystem.IsMacOS()
-                ? " · some folders couldn't be read (allow Desk Wheel Full Disk Access in System Settings → Privacy & Security for full sizes)"
-                : " · some folders couldn't be read (they need administrator rights)";
+                ? Tr(" · some folders couldn't be read (allow Desk Wheel Full Disk Access in System Settings → Privacy & Security for full sizes)")
+                : Tr(" · some folders couldn't be read (they need administrator rights)");
         return line;
     }
 
@@ -253,10 +252,10 @@ internal sealed class DiskWindow : Window
         {
             panel.Children.Clear();
             var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-            Add("Home folder", home, IconKind.Folder, () => StartScan(home));
+            Add(Tr("Home folder"), home, IconKind.Folder, () => StartScan(home));
             foreach (var drive in Drives())
                 Add(drive.Name, drive.Detail, IconKind.File, () => StartScan(drive.Path));
-            Add("Choose a folder…", "Any folder or disk", IconKind.Plus, () => _ = PickFolderAsync());
+            Add(Tr("Choose a folder…"), Tr("Any folder or disk"), IconKind.Plus, () => _ = PickFolderAsync());
         };
         return flyout;
     }
@@ -274,9 +273,9 @@ internal sealed class DiskWindow : Window
                 if (OperatingSystem.IsMacOS() && path != "/" && !path.StartsWith("/Volumes/", StringComparison.Ordinal)) continue;
                 if (OperatingSystem.IsLinux() && d.DriveType != DriveType.Fixed) continue;
                 var name = OperatingSystem.IsMacOS()
-                    ? path == "/" ? "Macintosh HD" : Path.GetFileName(path.TrimEnd('/'))
-                    : $"{(string.IsNullOrEmpty(d.VolumeLabel) ? "Local Disk" : d.VolumeLabel)} ({path.TrimEnd('\\')})";
-                item = (name, $"{DiskScanner.FormatSize(d.AvailableFreeSpace)} free of {DiskScanner.FormatSize(d.TotalSize)}", path);
+                    ? path == "/" ? Tr("Macintosh HD") : Path.GetFileName(path.TrimEnd('/'))
+                    : $"{(string.IsNullOrEmpty(d.VolumeLabel) ? Tr("Local Disk") : d.VolumeLabel)} ({path.TrimEnd('\\')})";
+                item = (name, Trf($"{DiskScanner.FormatSize(d.AvailableFreeSpace)} free of {DiskScanner.FormatSize(d.TotalSize)}"), path);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
             if (item is { } i) yield return i;
@@ -285,7 +284,7 @@ internal sealed class DiskWindow : Window
 
     private async Task PickFolderAsync()
     {
-        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Folder to scan", AllowMultiple = false });
+        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Tr("Folder to scan"), AllowMultiple = false });
         if (picked.Count > 0 && picked[0].TryGetLocalPath() is { } path) StartScan(path);
     }
 
@@ -351,13 +350,13 @@ internal sealed class DiskWindow : Window
         if (children.Count > MaxRows)
         {
             var rest = children.Skip(MaxRows).ToList();
-            var more = Ui.Caption($"and {rest.Count:N0} smaller items · {DiskScanner.FormatSize(rest.Sum(r => r.Size))}", wrap: false);
+            var more = Ui.Caption(Trf($"and {rest.Count:N0} smaller items · {DiskScanner.FormatSize(rest.Sum(r => r.Size))}"), wrap: false);
             more.Margin = new Thickness(56, 8);
             _rows.Children.Add(more);
         }
         if (children.Count == 0)
         {
-            var empty = Ui.Caption(_current.Incomplete ? "This folder couldn't be read." : "This folder is empty.", wrap: false);
+            var empty = Ui.Caption(_current.Incomplete ? Tr("This folder couldn't be read.") : Tr("This folder is empty."), wrap: false);
             empty.Margin = new Thickness(20, 20);
             _rows.Children.Add(empty);
         }
@@ -409,7 +408,7 @@ internal sealed class DiskWindow : Window
         AddCell(grid, new TextBlock
         {
             Text = _largest && node.Parent is { } where ? "in " + where.Name
-                : node.IsFolder ? $"{node.FileCount:N0} file{(node.FileCount == 1 ? "" : "s")}" : node.Kind,
+                : node.IsFolder ? Trf($"{node.FileCount:N0} file{(node.FileCount == 1 ? "" : "s")}") : node.Kind,
             Foreground = Ui.Muted, FontSize = Ui.CaptionSize,
             TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center,
         }, 4, new Thickness(12, 0, 0, 0));
@@ -515,7 +514,7 @@ internal sealed class DiskWindow : Window
         _selectionActions.Children.Clear();
         if (_selection.Count == 0)
         {
-            _selectionText.Text = "Select items to open, rename, ZIP or remove them";
+            _selectionText.Text = Tr("Select items to open, rename, ZIP or remove them");
             _selectionText.Foreground = Ui.Muted;
             _selectionText.FontWeight = FontWeight.Normal;
             return;
@@ -523,19 +522,19 @@ internal sealed class DiskWindow : Window
         _selectionText.Foreground = Ui.Text;
         _selectionText.FontWeight = FontWeight.Medium;
         var size = DiskScanner.FormatSize(_selection.Sum(n => n.Size));
-        _selectionText.Text = _selection.Count == 1 ? $"{_selection[0].Name} · {size}" : $"{_selection.Count} items · {size}";
+        _selectionText.Text = _selection.Count == 1 ? $"{_selection[0].Name} · {size}" : Trf($"{_selection.Count} items · {size}");
         if (_selectionText.Text.Length > 48) _selectionText.Text = _selectionText.Text[..30] + "… · " + size;
 
-        var reveal = OperatingSystem.IsMacOS() ? "Show in Finder" : "Show in File Explorer";
-        _selectionActions.Children.Add(Ui.Ghost("Open", OpenSelection, IconKind.Eye, "Open (Enter)"));
-        _selectionActions.Children.Add(Ui.Ghost("Show", () => _platform.Reveal(_selection[0].FullPath), IconKind.Folder, reveal));
-        if (_selection.Count == 1) _selectionActions.Children.Add(Ui.Ghost("Rename", () => _ = RenameAsync(_selection[0]), IconKind.Edit, "Rename… (F2)"));
-        _selectionActions.Children.Add(Ui.Ghost("ZIP", () => _ = ZipAsync(), IconKind.Box, "Compress into a ZIP beside it"));
-        _selectionActions.Children.Add(Ui.Ghost("Tools", () => _openWheel(Paths(_selection)), IconKind.Wheel, "The Desk Wheel: convert, compress, share…"));
-        _selectionActions.Children.Add(Ui.IconButton(IconKind.Copy, "Copy path", () => _platform.CopyText(string.Join(Environment.NewLine, Paths(_selection)))));
-        _selectionActions.Children.Add(Ui.Ghost("Collect", () => Collect(_selection.ToList()), IconKind.Plus, "Add to the tray (C), then remove everything collected at once"));
-        var trash = Ui.Ghost(OperatingSystem.IsMacOS() ? "Trash" : "Delete", () => _ = TrashSelectionAsync(), IconKind.Trash,
-            $"Move to {_platform.TrashName} ({(OperatingSystem.IsMacOS() ? "⌘⌫" : "Delete")}): you can put it back from there");
+        var reveal = OperatingSystem.IsMacOS() ? Tr("Show in Finder") : Tr("Show in File Explorer");
+        _selectionActions.Children.Add(Ui.Ghost(Tr("Open"), OpenSelection, IconKind.Eye, Tr("Open (Enter)")));
+        _selectionActions.Children.Add(Ui.Ghost(Tr("Show"), () => _platform.Reveal(_selection[0].FullPath), IconKind.Folder, reveal));
+        if (_selection.Count == 1) _selectionActions.Children.Add(Ui.Ghost(Tr("Rename"), () => _ = RenameAsync(_selection[0]), IconKind.Edit, Tr("Rename… (F2)")));
+        _selectionActions.Children.Add(Ui.Ghost(Tr("ZIP"), () => _ = ZipAsync(), IconKind.Box, Tr("Compress into a ZIP beside it")));
+        _selectionActions.Children.Add(Ui.Ghost(Tr("Tools"), () => _openWheel(Paths(_selection)), IconKind.Wheel, Tr("The Desk Wheel: convert, compress, share…")));
+        _selectionActions.Children.Add(Ui.IconButton(IconKind.Copy, Tr("Copy path"), () => _platform.CopyText(string.Join(Environment.NewLine, Paths(_selection)))));
+        _selectionActions.Children.Add(Ui.Ghost(Tr("Collect"), () => Collect(_selection.ToList()), IconKind.Plus, Tr("Add to the tray (C), then remove everything collected at once")));
+        var trash = Ui.Ghost(OperatingSystem.IsMacOS() ? Tr("Trash") : Tr("Delete"), () => _ = TrashSelectionAsync(), IconKind.Trash,
+            Trf($"Move to {_platform.TrashName} ({(OperatingSystem.IsMacOS() ? "⌘⌫" : Tr("Delete"))}): you can put it back from there"));
         trash.Foreground = Ui.Danger;
         _selectionActions.Children.Add(trash);
     }
@@ -553,15 +552,15 @@ internal sealed class DiskWindow : Window
             return m;
         }
         var one = _selection.Count == 1 ? _selection[0] : null;
-        if (one is { IsFolder: true } folder) Item("Show what's inside", () => Navigate(folder));
-        Item("Open", OpenSelection);
-        Item(OperatingSystem.IsMacOS() ? "Show in Finder" : "Show in File Explorer", () => _platform.Reveal(_selection[0].FullPath));
-        Item("Rename…", () => _ = RenameAsync(one!), one is not null);
-        Item("Compress to ZIP", () => _ = ZipAsync());
-        Item("Desk Wheel tools…", () => _openWheel(Paths(_selection)));
-        Item("Copy path", () => _platform.CopyText(string.Join(Environment.NewLine, Paths(_selection))));
-        Item("Collect", () => Collect(_selection.ToList()));
-        Item($"Move to {_platform.TrashName}", () => _ = TrashSelectionAsync());
+        if (one is { IsFolder: true } folder) Item(Tr("Show what's inside"), () => Navigate(folder));
+        Item(Tr("Open"), OpenSelection);
+        Item(OperatingSystem.IsMacOS() ? Tr("Show in Finder") : Tr("Show in File Explorer"), () => _platform.Reveal(_selection[0].FullPath));
+        Item(Tr("Rename…"), () => _ = RenameAsync(one!), one is not null);
+        Item(Tr("Compress to ZIP"), () => _ = ZipAsync());
+        Item(Tr("Desk Wheel tools…"), () => _openWheel(Paths(_selection)));
+        Item(Tr("Copy path"), () => _platform.CopyText(string.Join(Environment.NewLine, Paths(_selection))));
+        Item(Tr("Collect"), () => Collect(_selection.ToList()));
+        Item(Trf($"Move to {_platform.TrashName}"), () => _ = TrashSelectionAsync());
         var menu = new ContextMenu { ItemsSource = items, Placement = PlacementMode.Pointer };
         menu.Open(target);
     }
@@ -576,13 +575,13 @@ internal sealed class DiskWindow : Window
     private async Task RenameAsync(DiskNode node)
     {
         var folder = Path.GetDirectoryName(node.FullPath)!;
-        var name = await PromptWindow.AskAsync("Rename", $"New name for {node.Name}", node.Name, check: text =>
+        var name = await PromptWindow.AskAsync(Tr("Rename"), Trf($"New name for {node.Name}"), node.Name, check: text =>
         {
             var t = text.Trim();
-            if (t.Length == 0) return "Type a name.";
-            if (t.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || t is "." or "..") return "A name can't contain / \\ : * ? \" < > |";
+            if (t.Length == 0) return Tr("Type a name.");
+            if (t.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || t is "." or "..") return Tr("A name can't contain / \\ : * ? \" < > |");
             if (!string.Equals(t, node.Name, StringComparison.OrdinalIgnoreCase) && (File.Exists(Path.Combine(folder, t)) || Directory.Exists(Path.Combine(folder, t))))
-                return "Something in this folder already has that name.";
+                return Tr("Something in this folder already has that name.");
             return null;
         });
         if (name is null || (name = name.Trim()) == node.Name) return;
@@ -593,11 +592,11 @@ internal sealed class DiskWindow : Window
             if (node.IsFolder) Directory.Move(from, to); else File.Move(from, to);
             node.Rename(name);
             Refresh();
-            _status.Text = $"Renamed to {name}";
+            _status.Text = Trf($"Renamed to {name}");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _status.Text = $"Couldn't rename {node.Name}: {ex.Message}";
+            _status.Text = Trf($"Couldn't rename {node.Name}: {ex.Message}");
         }
     }
 
@@ -605,13 +604,13 @@ internal sealed class DiskWindow : Window
     {
         var nodes = _selection.ToList();
         if (nodes.Count == 0) return;
-        _status.Text = $"Compressing {nodes.Count} item{(nodes.Count == 1 ? "" : "s")}…";
+        _status.Text = Trf($"Compressing {nodes.Count} item{(nodes.Count == 1 ? "" : "s")}…");
         _progress.IsVisible = true;
         var result = await Task.Run(() => ArchiveConverter.ZipSelection(Paths(nodes)));
         _progress.IsVisible = _scan is { IsCancellationRequested: false } && _cancel.IsVisible;
         if (!result.Success || result.Outputs.Count == 0)
         {
-            _status.Text = "Couldn't make the ZIP: " + result.Error;
+            _status.Text = Trf($"Couldn't make the ZIP: {result.Error}");
             return;
         }
         var zip = result.Outputs[0];
@@ -624,7 +623,7 @@ internal sealed class DiskWindow : Window
             Select(added, SelectMode.Only, reveal: true);
         }
         var before = nodes.Sum(n => n.Size);
-        _status.Text = $"Saved {info.Name} · {DiskScanner.FormatSize(info.Length)} (from {DiskScanner.FormatSize(before)}). Move the originals to the {_platform.TrashName} to free the space.";
+        _status.Text = Trf($"Saved {info.Name} · {DiskScanner.FormatSize(info.Length)} (from {DiskScanner.FormatSize(before)}). Move the originals to the {_platform.TrashName} to free the space.");
     }
 
     private void Collect(IReadOnlyList<DiskNode> nodes)
@@ -644,10 +643,10 @@ internal sealed class DiskWindow : Window
         var any = _collected.Count > 0;
         _trayReview.IsVisible = _trayTrash.IsVisible = any;
         _trayText.Text = any
-            ? $"{_collected.Count} collected · {DiskScanner.FormatSize(_collected.Sum(c => c.Size))}"
-            : "Drop items to collect";
+            ? Trf($"{_collected.Count} collected · {DiskScanner.FormatSize(_collected.Sum(c => c.Size))}")
+            : Tr("Drop items to collect");
         _trayText.Foreground = any ? Ui.Text : Ui.Muted;
-        _trayTrash.Content = $"Move to {_platform.TrashName}";
+        _trayTrash.Content = Trf($"Move to {_platform.TrashName}");
         _tray.Padding = any ? new Thickness(14, 4, 6, 4) : new Thickness(14, 8);
     }
 
@@ -656,7 +655,7 @@ internal sealed class DiskWindow : Window
         var list = new StackPanel { Spacing = 2, MinWidth = 340, MaxHeight = 360 };
         foreach (var node in _collected.OrderByDescending(n => n.Size))
         {
-            var remove = Ui.IconButton(IconKind.Close, "Don't remove this", () => { _collected.Remove(node); UpdateTray(); FillReview(); });
+            var remove = Ui.IconButton(IconKind.Close, Tr("Don't remove this"), () => { _collected.Remove(node); UpdateTray(); FillReview(); });
             var row = new DockPanel { Margin = new Thickness(4, 2) };
             row.Children.Add(Docked(remove, Dock.Right));
             row.Children.Add(Docked(new TextBlock { Text = DiskScanner.FormatSize(node.Size), Foreground = Ui.Muted, Margin = new Thickness(10, 0), VerticalAlignment = VerticalAlignment.Center }, Dock.Right));
@@ -665,7 +664,7 @@ internal sealed class DiskWindow : Window
             row.Children.Add(name);
             list.Children.Add(row);
         }
-        if (_collected.Count == 0) list.Children.Add(Ui.Caption("Nothing collected.", wrap: false));
+        if (_collected.Count == 0) list.Children.Add(Ui.Caption(Tr("Nothing collected."), wrap: false));
         ((Flyout)_trayReview.Flyout!).Content = new ScrollViewer { Content = list, MaxHeight = 380 };
     }
 
@@ -681,17 +680,17 @@ internal sealed class DiskWindow : Window
     {
         if (nodes.Count == 0) return;
         var size = DiskScanner.FormatSize(nodes.Sum(n => n.Size));
-        var what = nodes.Count == 1 ? nodes[0].Name : $"{nodes.Count} items";
+        var what = nodes.Count == 1 ? nodes[0].Name : Trf($"{nodes.Count} items");
         if (DateTime.UtcNow - _trashArmed > TimeSpan.FromSeconds(5))
         {
             _trashArmed = DateTime.UtcNow;
-            _status.Text = $"Move {what} ({size}) to the {_platform.TrashName}? Click again (or press the key again) to confirm.";
-            if (fromTray) _trayTrash.Content = "Click to confirm";
+            _status.Text = Trf($"Move {what} ({size}) to the {_platform.TrashName}? Click again (or press the key again) to confirm.");
+            if (fromTray) _trayTrash.Content = Tr("Click to confirm");
             _ = Task.Delay(5000).ContinueWith(_ => Dispatcher.UIThread.Post(UpdateTray));
             return;
         }
         _trashArmed = default;
-        _status.Text = $"Moving {what} to the {_platform.TrashName}…";
+        _status.Text = Trf($"Moving {what} to the {_platform.TrashName}…");
         var (moved, problem) = await _platform.MoveToTrashAsync(Paths(nodes));
         var gone = nodes.Where(n => moved.Contains(n.FullPath)).ToList();
         foreach (var node in gone)
@@ -705,8 +704,8 @@ internal sealed class DiskWindow : Window
         Refresh();
         var freed = DiskScanner.FormatSize(gone.Sum(n => n.Size));
         _status.Text = problem is null
-            ? $"Moved {what} to the {_platform.TrashName} · {freed}. Empty the {_platform.TrashName} to free the space."
-            : $"Moved {gone.Count} of {nodes.Count} · {problem}";
+            ? Trf($"Moved {what} to the {_platform.TrashName} · {freed}. Empty the {_platform.TrashName} to free the space.")
+            : Trf($"Moved {gone.Count} of {nodes.Count} · {problem}");
     }
 
     private void Refresh()

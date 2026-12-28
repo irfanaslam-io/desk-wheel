@@ -29,6 +29,8 @@ internal static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        Wheel.Core.Lang.UseGregorianDates();
+
         // DeskWheel --self-test [folder]: check this copy's engines on generated files, then exit (used by the build).
         if (args.Length > 0 && args[0] == "--self-test")
             return SelfTest.Run(args.Length > 1 ? args[1] : null);

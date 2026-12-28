@@ -85,6 +85,6 @@ public static class OutputPaths
             if (!File.Exists(candidate) && !Directory.Exists(candidate))
                 return candidate;
         }
-        throw new IOException($"No free name for {path}");
+        throw new IOException(Trf($"No free name for {path}"));
     }
 }

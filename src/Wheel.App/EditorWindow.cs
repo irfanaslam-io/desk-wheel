@@ -72,15 +72,15 @@ internal sealed class EditorWindow : Window
         _notify = notify;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        Ui.Window(this, $"Edit · {System.IO.Path.GetFileName(sourcePath)}");
+        Ui.Window(this, Trf($"Edit · {System.IO.Path.GetFileName(sourcePath)}"));
 
         // ---- toolbar: tools | colours | beautify ······ undo redo | copy save done ----
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2 };
-        foreach (var (tool, label, key, icon, how) in Tools)
+        foreach (var (tool, english, key, icon, how) in Tools)
         {
             var b = new ToggleButton { Content = Ui.Icon(icon, 18), Padding = new Thickness(8), IsChecked = tool == _tool, CornerRadius = Ui.Radius };
             b.Classes.Add("tool");
-            ToolTip.SetTip(b, $"{label}  ({key})\n{how}");
+            ToolTip.SetTip(b, $"{Tr(english)}  ({key})\n{Tr(how)}");
             var t = tool;
             b.Click += (_, _) => SelectTool(t);
             _toolButtons[tool] = b;
@@ -97,21 +97,21 @@ internal sealed class EditorWindow : Window
                 BorderBrush = Ui.Text, BorderThickness = new Thickness(argb == _color ? 2 : 0),
                 Cursor = new Cursor(StandardCursorType.Hand),
             };
-            ToolTip.SetTip(swatch, name);
+            ToolTip.SetTip(swatch, Tr(name));
             var c = argb;
             swatch.PointerPressed += (_, _) => SelectColor(c);
             _swatches.Add(swatch);
             colors.Children.Add(swatch);
         }
 
-        _frame = Ui.Secondary("Beautify", NextFrame, IconKind.Sparkle,
-            "Background, rounded corners and a shadow. Click again for the next style (F)");
+        _frame = Ui.Secondary(Tr("Beautify"), NextFrame, IconKind.Sparkle,
+            Tr("Background, rounded corners and a shadow. Click again for the next style (F)"));
 
-        _undo = Ui.IconButton(IconKind.Undo, OperatingSystem.IsMacOS() ? "Undo (⌘Z)" : "Undo (Ctrl+Z)", Undo, 18);
-        _redo = Ui.IconButton(IconKind.Redo, OperatingSystem.IsMacOS() ? "Redo (⇧⌘Z)" : "Redo (Ctrl+Y)", Redo, 18);
-        var copy = Ui.Secondary("Copy", () => _ = CopyAsync(), IconKind.Copy, "Copy the edited picture");
-        var save = Ui.Secondary("Save", () => _ = SaveAsync(closeAfter: false), IconKind.Save, "Save a copy beside the original");
-        var done = Ui.Primary("Done", () => _ = SaveAsync(closeAfter: true), IconKind.Check, "Save and close");
+        _undo = Ui.IconButton(IconKind.Undo, OperatingSystem.IsMacOS() ? Tr("Undo (⌘Z)") : Tr("Undo (Ctrl+Z)"), Undo, 18);
+        _redo = Ui.IconButton(IconKind.Redo, OperatingSystem.IsMacOS() ? Tr("Redo (⇧⌘Z)") : Tr("Redo (Ctrl+Y)"), Redo, 18);
+        var copy = Ui.Secondary(Tr("Copy"), () => _ = CopyAsync(), IconKind.Copy, Tr("Copy the edited picture"));
+        var save = Ui.Secondary(Tr("Save"), () => _ = SaveAsync(closeAfter: false), IconKind.Save, Tr("Save a copy beside the original"));
+        var done = Ui.Primary(Tr("Done"), () => _ = SaveAsync(closeAfter: true), IconKind.Check, Tr("Save and close"));
 
         Control Separator() => new Border { Width = 1, Height = 22, Background = Ui.Line, Margin = new Thickness(10, 0), VerticalAlignment = VerticalAlignment.Center };
         var left = new StackPanel
@@ -161,7 +161,7 @@ internal sealed class EditorWindow : Window
             {
                 _dirty = false;
                 e.Cancel = true;
-                _notify("Unsaved changes", "Close again to discard them, or click Save.");
+                _notify(Tr("Unsaved changes"), Tr("Close again to discard them, or click Save."));
             }
         };
         Closed += (_, _) =>
@@ -201,8 +201,9 @@ internal sealed class EditorWindow : Window
     private void UpdateStatus()
     {
         var (_, label, key, _, how) = Array.Find(Tools, t => t.Tool == _tool);
-        var size = _rendered is null ? "" : $"{_rendered.Width} × {_rendered.Height} px";
-        _status.Text = $"{size}    ·    {label} ({key}): {how}    ·    {(_dirty ? "Unsaved changes" : "No unsaved changes")}";
+        (label, how) = (Tr(label), Tr(how));
+        var size = _rendered is null ? "" : Trf($"{_rendered.Width} × {_rendered.Height} px");
+        _status.Text = $"{size}    ·    {label} ({key}): {how}    ·    {(_dirty ? Tr("Unsaved changes") : Tr("No unsaved changes"))}";
     }
 
     private void SelectColor(uint argb)
@@ -256,7 +257,7 @@ internal sealed class EditorWindow : Window
     private void UpdateFrameButton()
     {
         var frame = _history.Current.Frame;
-        _frame.Content = Ui.IconText(IconKind.Sparkle, frame is null ? "Beautify" : $"Beautify · {frame.Name}");
+        _frame.Content = Ui.IconText(IconKind.Sparkle, frame is null ? Tr("Beautify") : Trf($"Beautify · {Tr(frame.Name)}"));
         _frame.Classes.Set("primary", frame is not null);
     }
 
@@ -346,7 +347,7 @@ internal sealed class EditorWindow : Window
         _typingAt = ToImage(at);
         _typing = new TextBox
         {
-            MinWidth = 160, AcceptsReturn = false, Watermark = "Type, then press Enter",
+            MinWidth = 160, AcceptsReturn = false, Watermark = Tr("Type, then press Enter"),
             Foreground = new SolidColorBrush(_color), FontSize = 16, FontWeight = FontWeight.Bold,
         };
         Canvas.SetLeft(_typing, at.X);
@@ -445,12 +446,12 @@ internal sealed class EditorWindow : Window
             _dirty = false;
             UpdateStatus();
             AppHistory.Record("Edited", output, _sourcePath, _history.Current.Frame is null ? "Edited" : "Edited and beautified");
-            _notify("Saved", System.IO.Path.GetFileName(output));
+            _notify(Tr("Saved"), System.IO.Path.GetFileName(output));
             if (closeAfter) Close();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            _notify("Couldn't save", ex.Message);
+            _notify(Tr("Couldn't save"), ex.Message);
         }
     }
 
@@ -463,11 +464,11 @@ internal sealed class EditorWindow : Window
             using (var final = EditorRenderer.Render(_source, _history.Current))
                 await Task.Run(() => ImageEngine.SaveEdited(final, temp));
             await _platform.CopyImageAsync(temp);
-            _notify("Copied", "The edited image is on the clipboard");
+            _notify(Tr("Copied"), Tr("The edited image is on the clipboard"));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
-            _notify("Couldn't copy", ex.Message);
+            _notify(Tr("Couldn't copy"), ex.Message);
         }
         finally
         {

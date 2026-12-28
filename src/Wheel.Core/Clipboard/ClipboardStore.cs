@@ -15,9 +15,9 @@ public sealed record ClipEntry(string Id, DateTimeOffset At, ClipKind Kind, stri
     /// <summary>One line for the list: the text's first line, "Image 1280×720", or the file names.</summary>
     public string Title => Kind switch
     {
-        ClipKind.Image => $"Image {Width}×{Height}",
+        ClipKind.Image => Trf($"Image {Width}×{Height}"),
         ClipKind.Files when Files is { Length: 1 } f => Path.GetFileName(f[0].TrimEnd('/', '\\')),
-        ClipKind.Files => $"{Files?.Length ?? 0} files",
+        ClipKind.Files => Trf($"{Files?.Length ?? 0} files"),
         _ => FirstLine(Text ?? ""),
     };
 

@@ -11,7 +11,7 @@ public static class WatchChoices
         ("img.to-webp", "Images → WebP"),
         ("img.to-jpg", "Images → JPG"),
         ("img.to-png", "Images → PNG"),
-        ("img.compress", "Images → compressed JPG"),
+        ("img.compress", "Images → compressed"),
         ("img.strip", "Images → without location (EXIF)"),
         ("vid.to-mp4", "Videos → MP4"),
         ("vid.compress", "Videos → compressed MP4"),
@@ -21,7 +21,7 @@ public static class WatchChoices
     ];
 
     public static string LabelFor(string optionId) =>
-        All.FirstOrDefault(c => c.OptionId == optionId).Label ?? optionId;
+        Tr(All.FirstOrDefault(c => c.OptionId == optionId).Label ?? optionId);
 }
 
 /// <summary>Decides whether a new file in a watched folder should be processed.</summary>

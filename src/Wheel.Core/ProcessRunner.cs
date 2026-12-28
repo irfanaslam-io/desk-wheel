@@ -30,7 +30,7 @@ public static class ProcessRunner
         foreach (var arg in args)
             psi.ArgumentList.Add(arg);
 
-        using var p = Process.Start(psi) ?? throw new IOException($"Couldn't start {Path.GetFileName(exe)}.");
+        using var p = Process.Start(psi) ?? throw new IOException(Trf($"Couldn't start {Path.GetFileName(exe)}."));
         var stderr = p.StandardError.ReadToEndAsync(ct);
         var stdout = p.StandardOutput.ReadToEndAsync(ct);
 

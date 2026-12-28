@@ -39,7 +39,7 @@ public static class ArchiveConverter
                 "arc.extract" => Each(inputs, i => Extract(i, password)),
                 "arc.to-zip" => Each(inputs, i => Repack(i, ".zip", password)),
                 "arc.to-targz" => Each(inputs, i => Repack(i, ".tar.gz", password)),
-                _ => JobResult.Fail($"Unknown archive option {option.Id}"),
+                _ => JobResult.Fail(Trf($"Unknown archive option {option.Id}")),
             };
         }
         catch (ArchivePasswordException ex)
@@ -270,7 +270,7 @@ public static class ArchiveConverter
         catch (Exception ex) when (IsPasswordProblem(ex) || (password is not null && ex is SharpCompress.Common.SharpCompressException or InvalidDataException))
         {
             throw new ArchivePasswordException(
-                password is null ? $"{Path.GetFileName(archive)} is protected with a password, even its file names." : "The password is wrong.",
+                password is null ? Trf($"{Path.GetFileName(archive)} is protected with a password, even its file names.") : Tr("The password is wrong."),
                 wrong: password is not null);
         }
         return items;
@@ -346,7 +346,7 @@ public static class ArchiveConverter
         {
             using var opened = ArchiveFactory.OpenArchive(archive, options);
             if (password is null && opened.Entries.Any(e => e.IsEncrypted))
-                throw new ArchivePasswordException($"{Path.GetFileName(archive)} is protected with a password.", wrong: false);
+                throw new ArchivePasswordException(Trf($"{Path.GetFileName(archive)} is protected with a password."), wrong: false);
 
             if (opened.IsSolid || opened.Type == SharpCompress.Common.ArchiveType.SevenZip)
             {
@@ -378,7 +378,7 @@ public static class ArchiveConverter
         catch (Exception ex) when (IsPasswordProblem(ex) || (password is not null && ex is SharpCompress.Common.SharpCompressException or InvalidDataException))
         {
             throw new ArchivePasswordException(
-                password is null ? $"{Path.GetFileName(archive)} is protected with a password." : "The password is wrong.",
+                password is null ? Trf($"{Path.GetFileName(archive)} is protected with a password.") : Tr("The password is wrong."),
                 wrong: password is not null);
         }
         finally
@@ -407,7 +407,7 @@ public static class ArchiveConverter
         catch (ICSharpCode.SharpZipLib.Zip.ZipException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase)
                                                                    || ex.Message.Contains("AES", StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArchivePasswordException("The password is wrong.", wrong: true);
+            throw new ArchivePasswordException(Tr("The password is wrong."), wrong: true);
         }
         catch (ICSharpCode.SharpZipLib.SharpZipBaseException ex)
         {
@@ -480,7 +480,7 @@ public static class ArchiveConverter
 
     /// <summary>An archive that tries to write outside its folder is refused as a whole (it was made to attack).</summary>
     private static InvalidDataException Unsafe(string entry) =>
-        new($"This archive tries to put a file outside its folder (\"{entry}\"), which is how harmful archives attack, so nothing was extracted.");
+        new(Trf($"This archive tries to put a file outside its folder (\"{entry}\"), which is how harmful archives attack, so nothing was extracted."));
 
     /// <summary>The full path for an entry, or null when it would land outside <paramref name="root"/>.</summary>
     public static string? SafeTarget(string root, string entryName)
@@ -548,7 +548,7 @@ public static class ArchiveConverter
                 ".bz2" => SharpCompress.Compressors.BZip2.BZip2Stream.Create(file, SharpCompress.Compressors.CompressionMode.Decompress, decompressConcatenated: true),
                 ".xz" => new SharpCompress.Compressors.Xz.XZStream(file),
                 ".lz" => SharpCompress.Compressors.LZMA.LZipStream.Create(file, SharpCompress.Compressors.CompressionMode.Decompress),
-                _ => throw new InvalidDataException("Not a compressed file."),
+                _ => throw new InvalidDataException(Tr("Not a compressed file.")),
             };
         }
         catch
@@ -566,9 +566,9 @@ public static class ArchiveConverter
     private static string Friendly(Exception ex) => ex switch
     {
         SharpCompress.Common.ArchiveException or InvalidOperationException when ex.Message.Contains("multi", StringComparison.OrdinalIgnoreCase)
-            => "This is one part of a multi-part archive. Put all the parts in the same folder and open the first one.",
+            => Tr("This is one part of a multi-part archive. Put all the parts in the same folder and open the first one."),
         SharpCompress.Common.SharpCompressException or InvalidOperationException or NotSupportedException
-            => "This archive couldn't be read. It may be damaged, incomplete, or a type Desk Wheel can't open.",
+            => Tr("This archive couldn't be read. It may be damaged, incomplete, or a type Desk Wheel can't open."),
         _ => ex.Message,
     };
 }

@@ -80,6 +80,23 @@ internal static class SelfTest
             return null;
         });
         Check("image → JPG", () => Produced(Wait(ImageEngine.RunAsync(Opt("img.to-jpg"), png)), "JPG"));
+        Check("compress keeps see-through parts and is smaller", () =>
+        {
+            var source = Path.Combine(folder, "see-through.png");
+            using (var bitmap = new SKBitmap(400, 400))
+            {
+                for (var y = 0; y < 400; y++)
+                    for (var x = 0; x < 400; x++)
+                        bitmap.SetPixel(x, y, x < 40 ? SKColors.Transparent : new SKColor((byte)(x * y), (byte)(x + y), (byte)(x ^ y)));
+                using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+                File.WriteAllBytes(source, data.ToArray());
+            }
+            var result = Wait(ImageEngine.RunAsync(Opt("img.compress"), source));
+            if (Produced(result, "picture") is { } error) return error;
+            using var small = SKBitmap.Decode(result.Outputs[0]);
+            return small.GetPixel(5, 200).Alpha != 0 ? "the see-through part was filled in"
+                : new FileInfo(result.Outputs[0]).Length >= new FileInfo(source).Length ? "not smaller" : null;
+        });
 
         // ---- PDF ----
         string? pdf = null;

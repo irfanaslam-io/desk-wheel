@@ -29,15 +29,15 @@ internal static class OcrEngine
     /// <summary>For the debug log and Settings: "Apple Vision", "Windows OCR", "Tesseract (eng+ara)".</summary>
     public static string Description => Detect() switch
     {
-        Kind.Vision => "Apple Vision",
-        Kind.Windows => "Windows OCR",
-        Kind.Tesseract => $"Tesseract ({_tesseractLangs})",
+        Kind.Vision => Tr("Apple Vision"),
+        Kind.Windows => Tr("Windows OCR"),
+        Kind.Tesseract => Trf($"Tesseract ({_tesseractLangs})"),
         _ => "none",
     };
 
     public static string InstallHint => OperatingSystem.IsMacOS()
-        ? "Rebuild Desk Wheel with Xcode's command-line tools installed (xcode-select --install), or run: brew install tesseract tesseract-lang"
-        : "Text recognition needs Windows 10 or later.";
+        ? Tr("Rebuild Desk Wheel with Xcode's command-line tools installed (xcode-select --install), or run: brew install tesseract tesseract-lang")
+        : Tr("Text recognition needs Windows 10 or later.");
 
     private static Kind Detect()
     {
@@ -72,13 +72,13 @@ internal static class OcrEngine
     public static async Task<JobResult> RemoveBackgroundAsync(string input, CancellationToken ct = default)
     {
         if (!CanRemoveBackground)
-            return JobResult.Fail("Removing backgrounds needs macOS 14 (Sonoma) or later.");
+            return JobResult.Fail(Tr("Removing backgrounds needs macOS 14 (Sonoma) or later."));
         var output = BackgroundRemover.OutputFor(input);
         var r = await ProcessRunner.RunAsync(Path.Combine(AppContext.BaseDirectory, "wheel-ocr"), ["--remove-background", input, output], ct);
         if (r.ExitCode == 0 && File.Exists(output))
             return JobResult.Ok(output);
         try { if (File.Exists(output)) File.Delete(output); } catch (IOException) { }
-        return JobResult.Fail($"{Path.GetFileName(input)}: {(r.ErrorTail.Trim().Length > 0 ? r.ErrorTail.Trim() : "couldn't remove the background.")}");
+        return JobResult.Fail($"{Path.GetFileName(input)}: {(r.ErrorTail.Trim().Length > 0 ? r.ErrorTail.Trim() : Tr("couldn't remove the background."))}");
     }
 
     /// <summary>The languages Apple Vision can read on this Mac (for the debug log); empty elsewhere.</summary>
@@ -95,7 +95,7 @@ internal static class OcrEngine
     {
         var kind = Detect();
         if (kind == Kind.None || _exe is null)
-            throw new IOException("No text recognition on this computer. " + InstallHint);
+            throw new IOException(Trf($"No text recognition on this computer. {InstallHint}"));
 
         var result = kind switch
         {
@@ -107,7 +107,7 @@ internal static class OcrEngine
         if (result.ExitCode != 0)
         {
             var why = result.ErrorTail.Trim();
-            throw new IOException(why.Length > 0 ? why : $"Text recognition stopped (code {result.ExitCode}).");
+            throw new IOException(why.Length > 0 ? why : Trf($"Text recognition stopped (code {result.ExitCode})."));
         }
         return OcrText.Tidy(result.Output);
     }
@@ -118,7 +118,7 @@ internal static class OcrEngine
     {
         var kind = Detect();
         if (kind == Kind.None || _exe is null)
-            throw new IOException("No text recognition on this computer. " + InstallHint);
+            throw new IOException(Trf($"No text recognition on this computer. {InstallHint}"));
 
         var result = kind switch
         {
@@ -130,7 +130,7 @@ internal static class OcrEngine
         if (result.ExitCode != 0)
         {
             var why = result.ErrorTail.Trim();
-            throw new IOException(why.Length > 0 ? why : $"Text recognition stopped (code {result.ExitCode}).");
+            throw new IOException(why.Length > 0 ? why : Trf($"Text recognition stopped (code {result.ExitCode})."));
         }
         return kind == Kind.Tesseract ? OcrWords.FromTesseractTsv(result.Output) : OcrWords.ParseTsv(result.Output);
     }
@@ -147,7 +147,7 @@ internal static class OcrEngine
         try { pages = await Task.Run(() => PdfConverter.PagesWithoutText(pdfPath), ct); }
         catch (Exception ex) when (ex is IOException or InvalidDataException) { return JobResult.Fail($"{name}: {ex.Message}"); }
         if (pages.Count == 0)
-            return JobResult.Fail($"{name} already has its text: it can be searched and copied as it is.");
+            return JobResult.Fail(Trf($"{name} already has its text: it can be searched and copied as it is."));
 
         var temp = Path.Combine(Path.GetTempPath(), "wheel-ocr-" + Guid.NewGuid().ToString("N"));
         try
@@ -157,7 +157,7 @@ internal static class OcrEngine
             for (var i = 0; i < images.Count && i < pages.Count; i++)
                 words[pages[i]] = await RecognizeWordsAsync(images[i], ct);
             if (words.Values.All(w => w.Count == 0))
-                return JobResult.Fail($"No text was found in {name}.");
+                return JobResult.Fail(Trf($"No text was found in {name}."));
             return await Task.Run(() => Wheel.Core.Pdf.SearchablePdf.Write(pdfPath, PdfConverter.PlaceWords(pdfPath, words)), ct);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException)

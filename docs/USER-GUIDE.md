@@ -24,7 +24,7 @@ Everything Desk Wheel can do, and how. New here? Start with [Getting started](..
 
 ## How to use
 
-1. **Drop a file on the orange button** at the edge of your screen. The wheel opens around it. Keep dragging onto a segment, such as JPG, and let go.
+1. **Drop a file on the orange button** at the edge of your screen. The wheel opens around it. Keep dragging onto a segment, such as JPG, and let go. For Compress, Size… and the other tools, rest on **Tools ›** for a moment and the Tools wheel opens; or let go on it, then click what you want.
 2. **Or select files and click the button**, or press **⌥ Space** on Mac / **Ctrl+Shift+Space** on Windows. Then click a segment.
 3. **Click the wheel's centre** (or right-click anywhere on it) to go to the next wheel: Screenshot → Convert → Tools → Actions → Screenshot. Convert, Tools and Actions work on the files selected in Finder / Explorer. Esc or clicking outside the wheel closes it.
 4. **Select a folder** to work on the files inside it: a folder of photos gets the image conversions and tools for every photo in it (not sub-folders). ZIP and the actions use the folder itself.
@@ -235,6 +235,7 @@ In the editor, click **Beautify** (or press F) to put the screenshot on a colour
 | Flatten | Tools (PDF) | Locks in form entries and comments: pages become pictures that can't be edited (200 DPI) |
 | Clean | Tools (PDF) | Removes hidden details: author, title and other document details, XMP metadata, scripts and attached files. Pages are unchanged |
 | Numbers | Tools (PDF) | Page numbers "1 / 12" at the bottom of every page |
+| Compress | Tools (images) | Smaller picture at the same size in pixels: a JPG, or a WebP if it has see-through parts. If it can't get smaller, it says so and saves nothing |
 | Compress | Tools (PDF) | Smaller PDF: pictures re-saved at print quality (about 150 DPI), text and drawings untouched |
 | Lock / Unlock | Tools (PDF) | Add or remove a password, AES-256 |
 | Extract, ZIP, TAR.GZ | Convert (archives) | Opens RAR (4 and 5), 7z, ZIP, TAR, TAR.GZ / .BZ2 / .XZ / .LZ, single GZ / BZ2 / XZ files and ISO disc images, and converts any of them to ZIP or TAR.GZ. Password-protected archives ask for the password. An archive that tries to put files outside its folder is refused and nothing is extracted. Desk Wheel can open RAR files but can't make them (only WinRAR can) |
@@ -329,5 +330,7 @@ The Microsoft Store version is updated by the Store.
 - With "Work in all apps" on, holding the mouse and tapping a key (for example, to select text) can briefly open an empty wheel. It closes when you let go.
 
 ## Look and feel
+
+**Language:** **Settings → General → Language** (Match system, English, العربية, اردو). *Match system* follows the computer's language, or uses English if Desk Wheel doesn't have it. The menu, the wheel and Settings change straight away; other open windows change when you next open them. Arabic and Urdu are laid out right to left.
 
 Light and dark themes: **Settings → General → Theme** (Match system, Light, Dark). *Match system* follows macOS / Windows and switches the moment you change it there; open windows recolour without restarting.

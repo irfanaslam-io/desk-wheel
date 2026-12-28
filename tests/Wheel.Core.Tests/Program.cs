@@ -6,6 +6,8 @@ using Wheel.Core.Ocr;
 using Wheel.Core.Screen;
 using Wheel.Core.Disk;
 
+Lang.UseGregorianDates(); // as the app does at startup
+
 // Minimal test runner: each test is a named lambda; failures are collected and reported.
 var tests = new List<(string Name, Func<Task> Body)>();
 void Test(string name, Action body) => tests.Add((name, () => { body(); return Task.CompletedTask; }));
@@ -425,6 +427,18 @@ Test("OCR text is tidied the same way for every engine", () =>
     True(OcrText.IsMostlyArabic("مرحبا بالعالم 2026"), "arabic");
     True(!OcrText.IsMostlyArabic("Hello مرحبا world again"), "mostly english");
     True(!OcrText.IsMostlyArabic("123 456"), "no letters");
+});
+
+Test("Convert and Tools link to each other on their first page, so Compress is reachable mid-drag", () =>
+{
+    string First(WheelMode mode, string file) => string.Join(",", Ids(OptionRegistry.WithWheelLink(OptionRegistry.Page(OptionRegistry.GetOptions(mode, [file], caps), 0, mode), mode)));
+    True(First(WheelMode.Convert, "a.jpg").Contains("nav.tools"), "Tools on the Convert wheel");
+    True(First(WheelMode.Tools, "a.jpg").Contains("img.compress"), "Compress on the first Tools page");
+    True(First(WheelMode.Tools, "a.jpg").EndsWith("nav.convert,nav.more"), "Convert before More");
+    Eq("nav.tools", First(WheelMode.Convert, "a.unknown"), "no conversions: still a way to Tools");
+    True(!First(WheelMode.Actions, "a.jpg").Contains("nav.tools"), "Actions unchanged");
+    var tools = OptionRegistry.GetOptions(WheelMode.Tools, ["a.jpg"], caps);
+    True(!Ids(OptionRegistry.WithWheelLink(OptionRegistry.Page(tools, 1, WheelMode.Tools), WheelMode.Tools)).Contains("nav.convert"), "first page only");
 });
 
 Test("no wheel page ever has more than 8 segments, and paging shows every option once", () =>
@@ -2050,6 +2064,79 @@ Test("background remover pack: pinned, same zip for Windows x64 and Arm", () =>
     Eq(64, x64.Sha256.Length, "SHA-256");
     True(x64.Url.Contains($"packs-background-remover-{pack.Version}/") && x64.Url.EndsWith($"-{pack.Version}.zip"), "URL matches the version");
     True(!pack.Files.ContainsKey("mac-arm64"), "Macs use Apple's own");
+});
+
+// ---------- Languages ----------
+Test("every language has every text, with only the blanks the English has", () =>
+{
+    static HashSet<string> Blanks(string s) => System.Text.RegularExpressions.Regex.Matches(s, @"\{(\d+)").Select(m => m.Groups[1].Value).ToHashSet();
+    var languages = Lang.All.Where(l => l.Code != "en").Select(l => (l.Code, Texts: Lang.Load(l.Code))).ToList();
+    foreach (var (code, texts) in languages)
+    {
+        True(texts.Count > 1000, $"{code} is embedded");
+        Eq("", string.Join(" | ", languages[0].Texts.Keys.ToHashSet().Except(texts.Keys).Union(texts.Keys.Except(languages[0].Texts.Keys))), $"{code} keys");
+        foreach (var (english, shown) in texts)
+            True(shown.Length > 0 && Blanks(shown).IsSubsetOf(Blanks(english)), $"{code}: {english}");
+    }
+
+    // Everything the app shows: the wheel's options, the watched-folder choices and every Tr("…") in the source.
+    var needed = OptionRegistry.All.Concat(new[] { WheelMode.Convert, WheelMode.Tools }.SelectMany(m => new[] { 0, 1 }.SelectMany(page =>
+            OptionRegistry.WithWheelLink(OptionRegistry.Page(OptionRegistry.GetOptions(m, ["a.png"], caps), page, m), m)))).SelectMany(o => new[] { o.Label, o.Hint }).Concat(Wheel.Core.Files.WatchChoices.All.Select(c => c.Label)).ToList();
+    var root = new DirectoryInfo(AppContext.BaseDirectory);
+    while (root is not null && !Directory.Exists(Path.Combine(root.FullName, "src", "Wheel.App"))) root = root.Parent;
+    True(root is not null, "the source folder is found");
+    foreach (var file in Directory.EnumerateFiles(Path.Combine(root!.FullName, "src"), "*.cs", SearchOption.AllDirectories)
+                 .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") && Path.GetFileName(f) != "Lang.cs"))
+        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file), "\\bTr\\((\"(?:[^\"\\\\]|\\\\.)*\")\\)"))
+            needed.Add(System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value[1..^1]));
+    Eq("", string.Join(" | ", needed.Where(n => System.Text.RegularExpressions.Regex.IsMatch(n, "[A-Za-z]{2}") /* not "50%", "M4A" */ && !languages[0].Texts.ContainsKey(n)).Distinct()), "texts without a translation");
+});
+
+Test("the language switches, fills in blanks, and falls back to English", () =>
+{
+    try
+    {
+        Lang.Use("ur");
+        True(Lang.RightToLeft && Lang.Tr("Saved") != "Saved", "Urdu");
+        True(Lang.Trf($"Saved {"a.jpg"}").Contains("a.jpg"), "the file name is filled in");
+        Eq("not a known text", Lang.Tr("not a known text"));
+        Lang.Use("xx");
+        Eq("en", Lang.Current);
+        Eq("Saved", Lang.Tr("Saved"));
+        Eq("Saved a.jpg", Lang.English("Saved a.jpg"));
+
+        // Toasts choose the green tick from the English title, so it has to be found again from what is shown.
+        string[] done = ["Saved", "Copied", "Done", "Renamed", "Opened", "Recording saved", "Link copied", "QR code"];
+        bool Good(string s) => done.Any(d => s.StartsWith(d, StringComparison.Ordinal));
+        foreach (var (code, _) in Lang.All.Skip(1))
+        {
+            Lang.Use(code);
+            var wrong = Lang.Load(code).Where(t => Good(t.Key) != Good(Lang.English(System.Text.RegularExpressions.Regex.Replace(t.Value, @"\{\d+[^}]*\}", "7"))));
+            Eq("", string.Join(" | ", wrong.Select(t => t.Key)), $"{code} titles read back");
+        }
+    }
+    finally { Lang.Use("en"); }
+});
+
+Test("dates are Gregorian where the region defaults to the Hijri calendar", () =>
+{
+    var (before, threads) = (System.Globalization.CultureInfo.CurrentCulture, System.Globalization.CultureInfo.DefaultThreadCurrentCulture);
+    try
+    {
+        foreach (var region in new[] { "ar-SA", "en-SA" })
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new(region);
+            var at = new DateTime(2026, 11, 23, 21, 40, 12);
+            Eq("Screen Recording 2026-11-23 at 21.40.12.mp4", Wheel.Core.Screen.RecordingPlan.FileName(at), region);
+            Lang.UseGregorianDates();
+            Eq("2026", at.ToString("yyyy"), region);
+        }
+    }
+    finally
+    {
+        System.Globalization.CultureInfo.CurrentCulture = before;
+        System.Globalization.CultureInfo.DefaultThreadCurrentCulture = threads;
+    }
 });
 
 var failed = 0;

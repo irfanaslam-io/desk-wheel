@@ -139,7 +139,7 @@ internal interface IPlatform : IDisposable
     bool CanSetDefaultApps => false;
 
     /// <summary>Mac: makes Desk Wheel the default for these types (Uniform Type Identifiers). Returns a problem, or null.</summary>
-    string? SetDefaultApp(System.Collections.Generic.IReadOnlyList<string> macTypes) => "Not supported here.";
+    string? SetDefaultApp(System.Collections.Generic.IReadOnlyList<string> macTypes) => Tr("Not supported here.");
 
     /// <summary>Mac: true when Desk Wheel already opens all these types. Windows: unknown (false).</summary>
     bool IsDefaultApp(System.Collections.Generic.IReadOnlyList<string> macTypes) => false;
@@ -148,12 +148,12 @@ internal interface IPlatform : IDisposable
     void OpenDefaultAppsSettings() { }
 
     /// <summary>"Trash" on a Mac, "Recycle Bin" on Windows.</summary>
-    string TrashName => OperatingSystem.IsMacOS() ? "Trash" : "Recycle Bin";
+    string TrashName => OperatingSystem.IsMacOS() ? Tr("Trash") : Tr("Recycle Bin");
 
     bool StartAtLogin { get; set; }
 
     static IPlatform Create() =>
         OperatingSystem.IsWindows() ? new WindowsPlatform()
         : OperatingSystem.IsMacOS() ? new MacPlatform()
-        : throw new PlatformNotSupportedException("Desk Wheel runs on macOS and Windows.");
+        : throw new PlatformNotSupportedException(Tr("Desk Wheel runs on macOS and Windows."));
 }

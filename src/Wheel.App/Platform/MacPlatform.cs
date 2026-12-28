@@ -61,7 +61,7 @@ internal sealed partial class MacPlatform : IPlatform
     [DllImport(Carbon)]
     private static extern int GetEventParameter(IntPtr inEvent, uint name, uint desiredType, IntPtr actualType,
                                                  nuint bufferSize, IntPtr actualSize, out EventHotKeyID data);
-    private string _hotkeyName = "⌥ Space";
+    private string _hotkeyName = Tr("⌥ Space");
 
     // CGEventTap constants
     private const uint SessionEventTap = 1, HeadInsertEventTap = 0, ListenOnly = 1;
@@ -131,7 +131,7 @@ internal sealed partial class MacPlatform : IPlatform
         var installed = InstallEventHandler(GetApplicationEventTarget(), _hotkeyHandler, 1, types, IntPtr.Zero, out _);
         if (installed != 0)
         {
-            problem = $"Couldn't set up the keyboard shortcut (error {installed}).";
+            problem = Trf($"Couldn't set up the keyboard shortcut (error {installed}).");
             return false;
         }
 
@@ -140,7 +140,7 @@ internal sealed partial class MacPlatform : IPlatform
             if (RegisterEventHotKey(key, OptionKeyMask | ShiftKeyMask, Id(id), GetApplicationEventTarget(), 0, out var r) == 0)
                 _hotKeyRefs.Add(r);
 
-        foreach (var (mods, name) in new[] { (OptionKeyMask, "⌥ Space"), (OptionKeyMask | ControlKeyMask, "⌃⌥ Space") })
+        foreach (var (mods, name) in new[] { (OptionKeyMask, Tr("⌥ Space")), (OptionKeyMask | ControlKeyMask, Tr("⌃⌥ Space")) })
         {
             if (RegisterEventHotKey(SpaceKeyCode, mods, Id(1), GetApplicationEventTarget(), 0, out var r) == 0)
             {
@@ -150,7 +150,7 @@ internal sealed partial class MacPlatform : IPlatform
                 return true;
             }
         }
-        problem = "⌥ Space and ⌃⌥ Space are both taken by other apps.";
+        problem = Tr("⌥ Space and ⌃⌥ Space are both taken by other apps.");
         return false;
 
         static EventHotKeyID Id(uint n) => new() { Signature = 0x5768656C /* 'Whel' */, Id = n };
@@ -208,8 +208,8 @@ internal sealed partial class MacPlatform : IPlatform
         {
             Log.Trace($"Finder selection failed: {r.ErrorTail.Trim()}");
             return r.ErrorTail.Contains("-1743") || r.ErrorTail.Contains("Not authorized", StringComparison.OrdinalIgnoreCase)
-                ? (null, "Allow Desk Wheel to control Finder: System Settings → Privacy & Security → Automation → Desk Wheel → Finder.")
-                : (null, "Couldn't read the Finder selection. " + r.ErrorTail.Trim());
+                ? (null, Tr("Allow Desk Wheel to control Finder: System Settings → Privacy & Security → Automation → Desk Wheel → Finder."))
+                : (null, Trf($"Couldn't read the Finder selection. {r.ErrorTail.Trim()}"));
         }
 
         Log.Trace($"  Finder's answer: \"{r.Output.Trim().Replace("\n", " | ")}\"");
@@ -233,7 +233,7 @@ internal sealed partial class MacPlatform : IPlatform
         catch (Exception ex) { Log.Write(ex); }
     }
 
-    public string FileManagerName => "Finder";
+    public string FileManagerName => Tr("Finder");
     public string[] KeyLegend => ["⇧", "⌘", "⌃"];
 
     public string DataFolder => Path.Combine(
@@ -244,7 +244,7 @@ internal sealed partial class MacPlatform : IPlatform
         if (!CGPreflightListenEventAccess())
         {
             CGRequestListenEventAccess(); // shows the system prompt once
-            problem = "Allow Desk Wheel in System Settings → Privacy & Security → Input Monitoring, then reopen Desk Wheel.";
+            problem = Tr("Allow Desk Wheel in System Settings → Privacy & Security → Input Monitoring, then reopen Desk Wheel.");
             return false;
         }
 
@@ -273,7 +273,7 @@ internal sealed partial class MacPlatform : IPlatform
 
         if (_tap == IntPtr.Zero)
         {
-            problem = "macOS didn't allow Desk Wheel to watch the keyboard. Check Privacy & Security → Input Monitoring.";
+            problem = Tr("macOS didn't allow Desk Wheel to watch the keyboard. Check Privacy & Security → Input Monitoring.");
             return false;
         }
         problem = null;
@@ -460,7 +460,7 @@ internal sealed partial class MacPlatform : IPlatform
         }
         finally { CFRelease(bundle); }
         // Some types (a format nothing on this Mac has declared yet) can't be set; the rest still are.
-        return failed.Count == macTypes.Count ? "macOS didn't accept the change: " + string.Join(", ", failed) : null;
+        return failed.Count == macTypes.Count ? Trf($"macOS didn't accept the change: {string.Join(", ", failed)}") : null;
     }
 
     public bool IsDefaultApp(IReadOnlyList<string> macTypes) => macTypes.Count > 0 && macTypes.All(uti =>
@@ -509,7 +509,7 @@ internal sealed partial class MacPlatform : IPlatform
         }
         var moved = paths.Where(p => !File.Exists(p) && !Directory.Exists(p)).ToList();
         if (moved.Count < paths.Count && problem is null)
-            problem = r.ErrorTail.Trim() is { Length: > 0 } why ? why : "Some items couldn't be moved to the Trash.";
+            problem = r.ErrorTail.Trim() is { Length: > 0 } why ? why : Tr("Some items couldn't be moved to the Trash.");
         return (moved, moved.Count == paths.Count ? null : problem);
     }
 
@@ -527,7 +527,7 @@ internal sealed partial class MacPlatform : IPlatform
         Log.Trace($"  Opening {htmlPath} in {browser ?? "the default app for .html"}");
         if (browser is null || !OpenAndWait("-a", browser, htmlPath))
             if (!OpenAndWait(htmlPath))
-                throw new IOException("macOS couldn't open the page. See wheel-debug.txt for details.");
+                throw new IOException(Tr("macOS couldn't open the page. See wheel-debug.txt for details."));
     }
 
     /// <summary>Runs open and waits briefly, so a refusal (unknown app, no permission) is noticed and logged.</summary>
@@ -595,7 +595,7 @@ internal sealed partial class MacPlatform : IPlatform
         if (!CGPreflightScreenCaptureAccess())
         {
             CGRequestScreenCaptureAccess(); // shows the system prompt / adds Wheel to the list
-            return (false, "Allow Desk Wheel in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen Desk Wheel.");
+            return (false, Tr("Allow Desk Wheel in System Settings → Privacy & Security → Screen & System Audio Recording, then quit and reopen Desk Wheel."));
         }
 
         var args = new List<string> { "-x" }; // no shutter sound
@@ -616,7 +616,7 @@ internal sealed partial class MacPlatform : IPlatform
             return (true, null);
         return r.ExitCode == 0 || string.IsNullOrWhiteSpace(r.ErrorTail)
             ? (false, null) // Esc pressed: nothing to report
-            : (false, "Screenshot failed: " + r.ErrorTail.Trim());
+            : (false, Trf($"Screenshot failed: {r.ErrorTail.Trim()}"));
     }
 
     public int ScreenNumberUnderPointer() => DisplayUnderPointer() - 1;
@@ -653,7 +653,7 @@ internal sealed partial class MacPlatform : IPlatform
             pngPath,
         ]);
         if (r.ExitCode != 0)
-            throw new IOException("Couldn't copy the image: " + r.ErrorTail.Trim());
+            throw new IOException(Trf($"Couldn't copy the image: {r.ErrorTail.Trim()}"));
     }
 
     private static void Open(params string[] args)
