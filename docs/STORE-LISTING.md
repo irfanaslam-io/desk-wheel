@@ -92,8 +92,12 @@ Powered by irfanaslam.io · Support: hello@irfanaslam.io
 ### What's new in this version
 
 ```
-Version 0.4.0
-• Remove background: drop pictures and choose Remove BG, or press B in the picture viewer. You get the subject on a transparent PNG, made offline on your PC (one-time download of the free IS-Net model the first time).
+Version 0.5.0
+• Use Desk Wheel in English, Arabic or Urdu: Settings > General > Language.
+• Compress is on the wheel while you drag a picture.
+• Dates are correct on computers that use the Hijri calendar.
+• Settings are kept if the file is damaged or in use.
+• Fixes for ZIP files, watched folders, CSV files and page order in Images to PDF.
 ```
 
 ### Product features (one per box)
