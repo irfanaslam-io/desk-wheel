@@ -35,7 +35,8 @@ jobs:
 
   mac:
     # Public repo: macOS runners are free, so the Mac app builds on every push like Windows.
-    runs-on: macos-latest   # Apple silicon
+    # Try the supported macOS 15 image after repeated allocation failures on macos-latest.
+    runs-on: macos-15       # Apple silicon
     needs: core-tests
     steps:
       - uses: actions/checkout@v4
