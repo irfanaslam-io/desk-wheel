@@ -60,6 +60,6 @@ public static class OcrText
     public static string CopiedSummary(string text)
     {
         var n = WordCount(text);
-        return $"Copied {n} word{(n == 1 ? "" : "s")}";
+        return Trf($"Copied {n} word{(n == 1 ? "" : "s")}");
     }
 }

@@ -45,7 +45,7 @@ internal static class BackgroundRemover
         if (BuiltIn)
             return await OcrEngine.RemoveBackgroundAsync(input, ct);
         if (!HasModel(MediaEngine.Packs))
-            return JobResult.Fail("The background remover isn't downloaded yet.");
+            return JobResult.Fail(Tr("The background remover isn't downloaded yet."));
         return await RunWithModelAsync(Path.Combine(MediaEngine.Packs.FolderFor(Pack), KnownPacks.BackgroundModel), input, OutputFor(input), ct);
     }
 
@@ -56,7 +56,7 @@ internal static class BackgroundRemover
         try { picture = await ImageEngine.LoadForEditingAsync(input); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or ArgumentException)
         {
-            return JobResult.Fail($"{Path.GetFileName(input)}: couldn't read the picture ({ex.Message}).");
+            return JobResult.Fail(Trf($"{Path.GetFileName(input)}: couldn't read the picture ({ex.Message})."));
         }
         using (picture)
         {
@@ -75,7 +75,7 @@ internal static class BackgroundRemover
                                            or TypeInitializationException or BadImageFormatException)
             {
                 Log.Write(ex);
-                return JobResult.Fail($"The background remover couldn't start on this computer: {ex.Message}");
+                return JobResult.Fail(Trf($"The background remover couldn't start on this computer: {ex.Message}"));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -89,7 +89,7 @@ internal static class BackgroundRemover
     {
         // The picture at 1024 × 1024, as the model wants it: RGB planes, each value (v / 255) - 0.5.
         var info = new SKImageInfo(Side, Side, SKColorType.Rgba8888, SKAlphaType.Unpremul);
-        using var small = picture.Resize(info, SKFilterQuality.Medium) ?? throw new IOException("Couldn't scale the picture.");
+        using var small = picture.Resize(info, SKFilterQuality.Medium) ?? throw new IOException(Tr("Couldn't scale the picture."));
         var rgba = Read(small, info);
         var input = new float[3 * Side * Side];
         for (int i = 0, plane = Side * Side; i < plane; i++)
@@ -123,7 +123,7 @@ internal static class BackgroundRemover
         using var grey = new SKBitmap(new SKImageInfo(Side, Side, SKColorType.Gray8, SKAlphaType.Opaque));
         Marshal.Copy(mask, 0, grey.GetPixels(), mask.Length);
         var full = new SKImageInfo(picture.Width, picture.Height, SKColorType.Gray8, SKAlphaType.Opaque);
-        using var scaled = grey.Resize(full, SKFilterQuality.High) ?? throw new IOException("Couldn't scale the mask.");
+        using var scaled = grey.Resize(full, SKFilterQuality.High) ?? throw new IOException(Tr("Couldn't scale the mask."));
         return Read(scaled, full);
     }
 
@@ -146,9 +146,9 @@ internal static class BackgroundRemover
         var handle = GCHandle.Alloc(bytes, GCHandleType.Pinned);
         try
         {
-            using var source = bitmap.PeekPixels() ?? throw new IOException("Couldn't read the picture's pixels.");
+            using var source = bitmap.PeekPixels() ?? throw new IOException(Tr("Couldn't read the picture's pixels."));
             if (!source.ReadPixels(info, handle.AddrOfPinnedObject(), info.RowBytes, 0, 0))
-                throw new IOException("Couldn't read the picture's pixels.");
+                throw new IOException(Tr("Couldn't read the picture's pixels."));
         }
         finally { handle.Free(); }
         return bytes;

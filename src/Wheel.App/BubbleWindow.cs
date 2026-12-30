@@ -26,7 +26,7 @@ internal sealed class BubbleWindow : Window
         HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0),
         IsHitTestVisible = false, IsVisible = false,
     };
-    private const string Tip = "Click for screenshots · drop a file to convert it";
+    private static string Tip => Tr("Click for screenshots · drop a file to convert it");
     private Point? _pressAt;
 
     /// <summary>A drag carrying files reached the button. Argument: the button's centre in screen pixels.</summary>
@@ -53,7 +53,7 @@ internal sealed class BubbleWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = Size;
         Height = Size;
-        Title = "Desk Wheel";
+        Title = Tr("Desk Wheel");
         ToolTip.SetTip(this, Tip);
 
         _ring = new Ellipse
@@ -94,7 +94,7 @@ internal sealed class BubbleWindow : Window
     public void SetUpdateBadge(string? version)
     {
         _badge.IsVisible = version is not null;
-        ToolTip.SetTip(this, version is null ? Tip : $"Desk Wheel {version} is ready: click, then Update · drop a file to convert it");
+        ToolTip.SetTip(this, version is null ? Tip : Trf($"Desk Wheel {version} is ready: click, then Update · drop a file to convert it"));
     }
 
     /// <summary>Places the button at a saved position, or on the right edge of the primary screen, vertically centred.</summary>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.History;
 
@@ -106,8 +107,6 @@ public sealed class HistoryStore
     /// <summary>Rewrites the file from entries given oldest first.</summary>
     private void Write(IEnumerable<HistoryEntry> oldestFirst)
     {
-        var temp = _file + ".tmp";
-        File.WriteAllLines(temp, oldestFirst.Select(e => JsonSerializer.Serialize(e, Json)));
-        File.Move(temp, _file, overwrite: true);
+        SafeFile.WriteAllText(_file, string.Concat(oldestFirst.Select(e => JsonSerializer.Serialize(e, Json) + Environment.NewLine)));
     }
 }

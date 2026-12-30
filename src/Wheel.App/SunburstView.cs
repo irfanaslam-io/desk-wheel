@@ -169,15 +169,15 @@ internal sealed class SunburstView : Control
             new Pen(Ui.Line, 1), c, inner - 3, inner - 3);
         var title = middle switch
         {
-            { IsFreeSpace: true } => "Free space",
-            { IsGroup: true } g => $"{g.GroupCount:N0} small items",
+            { IsFreeSpace: true } => Tr("Free space"),
+            { IsGroup: true } g => Trf($"{g.GroupCount:N0} small items"),
             { Node: { } n } => n.Name,
             _ => _centre.Name,
         };
         var size = DiskScanner.FormatSize(middle?.Size ?? _centre.Size);
         var detail = middle is null
-            ? _freeSpace > 0 ? $"{DiskScanner.FormatSize(_freeSpace)} free" : $"{_centre.FileCount:N0} files"
-            : middle.Node is { IsFolder: true } folder ? $"{folder.FileCount:N0} files"
+            ? _freeSpace > 0 ? Trf($"{DiskScanner.FormatSize(_freeSpace)} free") : Trf($"{_centre.FileCount:N0} files")
+            : middle.Node is { IsFolder: true } folder ? Trf($"{folder.FileCount:N0} files")
             : middle.Node is { } file ? file.Kind : "";
         var width = (inner - 10) * 2;
         DrawCentred(dc, title, 14, FontWeight.SemiBold, Ui.Text, new Point(c.X, c.Y - 18), width);
@@ -215,7 +215,7 @@ internal sealed class SunburstView : Control
     /// </summary>
     private static void Label(DrawingContext dc, Point c, double r0, double ring, SunburstArc arc)
     {
-        var name = arc.IsFreeSpace ? "Free Space" : arc.Node?.Name;
+        var name = arc.IsFreeSpace ? Tr("Free Space") : arc.Node?.Name;
         if (name is null) return;
         const double fontSize = 11;
         var mid = arc.Start + arc.Sweep / 2;

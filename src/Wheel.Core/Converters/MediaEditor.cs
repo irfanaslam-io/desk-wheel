@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Converters;
 
@@ -20,14 +21,14 @@ public static partial class MediaEditor
     {
         var t = text.Trim().Replace('–', '-').Replace('—', '-').Replace(" to ", "-").Replace(" ", "");
         var dash = t.IndexOf('-');
-        if (dash < 0) return (null, null, "Type a start and an end, like 0:30-1:45, 1:00- or -0:20.");
+        if (dash < 0) return (null, null, Tr("Type a start and an end, like 0:30-1:45, 1:00- or -0:20."));
         double? start = dash == 0 ? null : Seconds(t[..dash]);
         double? end = dash == t.Length - 1 ? null : Seconds(t[(dash + 1)..]);
         if ((dash > 0 && start is null) || (dash < t.Length - 1 && end is null))
-            return (null, null, "Times look like 1:30, 0:05.5 or 90 (seconds).");
-        if (start is null && end is null) return (null, null, "Type at least a start or an end.");
-        if (start is { } s && end is { } e && e <= s) return (null, null, "The end must come after the start.");
-        if (duration is { } d && start is { } s2 && s2 >= d) return (null, null, $"It's only {Clock(d)} long.");
+            return (null, null, Tr("Times look like 1:30, 0:05.5 or 90 (seconds)."));
+        if (start is null && end is null) return (null, null, Tr("Type at least a start or an end."));
+        if (start is { } s && end is { } e && e <= s) return (null, null, Tr("The end must come after the start."));
+        if (duration is { } d && start is { } s2 && s2 >= d) return (null, null, Trf($"It's only {Clock(d)} long."));
         return (start, end, null);
     }
 
@@ -80,7 +81,7 @@ public static partial class MediaEditor
     /// </summary>
     public static async Task<JobResult> TrimAsync(string input, double? start, double? end, CancellationToken ct = default)
     {
-        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail("ffmpeg is missing from Desk Wheel's folder.");
+        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail(Tr("ffmpeg is missing from Desk Wheel's folder."));
         var video = FileClassifier.Classify(input) == FileKind.Video;
         var ext = Path.GetExtension(input).ToLowerInvariant();
         var exact = video && start is > 0;
@@ -92,7 +93,7 @@ public static partial class MediaEditor
         if (exact)
         {
             var encoder = FfmpegConverter.H264Encoder(FfmpegConverter.Encoders(ffmpeg));
-            if (encoder is null) return JobResult.Fail("Trimming the middle of a video needs an H.264 encoder this ffmpeg doesn't have.");
+            if (encoder is null) return JobResult.Fail(Tr("Trimming the middle of a video needs an H.264 encoder this ffmpeg doesn't have."));
             output = OutputPaths.Beside(input, ext is ".mp4" or ".m4v" or ".mov" or ".mkv" ? ext : ".mp4", "trimmed");
             a.AddRange(["-map", "0:v:0", "-map", "0:a?"]);
             a.AddRange(FfmpegConverter.H264Args(encoder, FfmpegConverter.VideoQuality.Normal));
@@ -117,8 +118,8 @@ public static partial class MediaEditor
     /// </summary>
     public static async Task<JobResult> JoinAsync(IReadOnlyList<string> inputs, CancellationToken ct = default)
     {
-        if (inputs.Count < 2) return JobResult.Fail("Select two or more files to join.");
-        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail("ffmpeg is missing from Desk Wheel's folder.");
+        if (inputs.Count < 2) return JobResult.Fail(Tr("Select two or more files to join."));
+        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail(Tr("ffmpeg is missing from Desk Wheel's folder."));
         var ordered = inputs.OrderBy(Path.GetFileName, Files.NaturalComparer.Instance).ToList();
         var video = FileClassifier.Classify(ordered[0]) == FileKind.Video;
         var ext = Path.GetExtension(ordered[0]).ToLowerInvariant();
@@ -146,7 +147,7 @@ public static partial class MediaEditor
         if (video)
         {
             var encoder = FfmpegConverter.H264Encoder(FfmpegConverter.Encoders(ffmpeg));
-            if (encoder is null) return JobResult.Fail("These videos are different types; joining them needs an H.264 encoder this ffmpeg doesn't have.");
+            if (encoder is null) return JobResult.Fail(Tr("These videos are different types; joining them needs an H.264 encoder this ffmpeg doesn't have."));
             output = OutputPaths.Unique(Path.Combine(OutputPaths.FolderFor(ordered[0]), "Joined.mp4"));
             var (w, h) = await SizeAsync(ffmpeg, ordered[0], ct) ?? (1280, 720);
             for (var i = 0; i < ordered.Count; i++)
@@ -169,7 +170,7 @@ public static partial class MediaEditor
         }
         var joined = await Finish(ffmpeg, a, output, ct);
         return joined.Success ? joined
-            : JobResult.Fail(video ? "These videos couldn't be joined (one may have no sound). Convert them to MP4 first, then join." : joined.Error ?? "Couldn't join them.");
+            : JobResult.Fail(video ? Tr("These videos couldn't be joined (one may have no sound). Convert them to MP4 first, then join.") : joined.Error ?? Tr("Couldn't join them."));
     }
 
     /// <summary>A copied join can quietly drop parts when the files differ: the result must be about as long as them all.</summary>
@@ -206,9 +207,9 @@ public static partial class MediaEditor
     {
         var t = text.Trim().TrimEnd('x', 'X', '×').Replace(',', '.');
         if (t.EndsWith('%') && double.TryParse(t[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var percent)) t = Num(percent / 100);
-        if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) return (null, "Type a speed like 2, 1.5 or 0.5.");
-        if (f < 0.25 || f > 4) return (null, "Use a speed between 0.25 (four times slower) and 4 (four times faster).");
-        if (Math.Abs(f - 1) < 0.001) return (null, "1 is the current speed.");
+        if (!double.TryParse(t, NumberStyles.Float, CultureInfo.InvariantCulture, out var f)) return (null, Tr("Type a speed like 2, 1.5 or 0.5."));
+        if (f < 0.25 || f > 4) return (null, Tr("Use a speed between 0.25 (four times slower) and 4 (four times faster)."));
+        if (Math.Abs(f - 1) < 0.001) return (null, Tr("1 is the current speed."));
         return (f, null);
     }
 
@@ -225,7 +226,7 @@ public static partial class MediaEditor
     /// <summary>"clip (2x).mp4" / "song (0.5x).mp3": faster or slower, pitch kept.</summary>
     public static async Task<JobResult> SpeedAsync(string input, double factor, CancellationToken ct = default)
     {
-        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail("ffmpeg is missing from Desk Wheel's folder.");
+        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail(Tr("ffmpeg is missing from Desk Wheel's folder."));
         var video = FileClassifier.Classify(input) == FileKind.Video;
         var ext = Path.GetExtension(input).ToLowerInvariant();
         var a = new List<string> { "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-i", input };
@@ -233,7 +234,7 @@ public static partial class MediaEditor
         if (video)
         {
             var encoder = FfmpegConverter.H264Encoder(FfmpegConverter.Encoders(ffmpeg));
-            if (encoder is null) return JobResult.Fail("Changing speed needs an H.264 encoder this ffmpeg doesn't have.");
+            if (encoder is null) return JobResult.Fail(Tr("Changing speed needs an H.264 encoder this ffmpeg doesn't have."));
             output = OutputPaths.Beside(input, ".mp4", Num(factor) + "x");
             a.AddRange(["-filter:v", $"setpts=PTS/{Num(factor)}", "-filter:a", AudioTempo(factor)]);
             a.AddRange(FfmpegConverter.H264Args(encoder, FfmpegConverter.VideoQuality.Normal));
@@ -262,7 +263,7 @@ public static partial class MediaEditor
     /// </summary>
     public static async Task<JobResult> AddSubtitlesAsync(IReadOnlyList<string> paths, CancellationToken ct = default)
     {
-        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail("ffmpeg is missing from Desk Wheel's folder.");
+        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail(Tr("ffmpeg is missing from Desk Wheel's folder."));
         var video = paths.First(p => FileClassifier.Classify(p) == FileKind.Video);
         var subs = paths.First(p => FileClassifier.Classify(p) == FileKind.Subtitle);
         var ext = Path.GetExtension(video).ToLowerInvariant();
@@ -279,10 +280,10 @@ public static partial class MediaEditor
     /// <summary>"clip (subtitles burned in).mp4": the subtitles drawn onto the picture, so they show everywhere.</summary>
     public static async Task<JobResult> BurnSubtitlesAsync(IReadOnlyList<string> paths, CancellationToken ct = default)
     {
-        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail("ffmpeg is missing from Desk Wheel's folder.");
-        if (!CanBurnSubtitles()) return JobResult.Fail("This ffmpeg can't draw subtitles. Use Subtitles instead: it adds them as a track.");
+        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail(Tr("ffmpeg is missing from Desk Wheel's folder."));
+        if (!CanBurnSubtitles()) return JobResult.Fail(Tr("This ffmpeg can't draw subtitles. Use Subtitles instead: it adds them as a track."));
         var encoder = FfmpegConverter.H264Encoder(FfmpegConverter.Encoders(ffmpeg));
-        if (encoder is null) return JobResult.Fail("Burning in subtitles needs an H.264 encoder this ffmpeg doesn't have.");
+        if (encoder is null) return JobResult.Fail(Tr("Burning in subtitles needs an H.264 encoder this ffmpeg doesn't have."));
         var video = Path.GetFullPath(paths.First(p => FileClassifier.Classify(p) == FileKind.Video));
         var subs = paths.First(p => FileClassifier.Classify(p) == FileKind.Subtitle);
         // The subtitles filter takes a file name inside a filter string, where ':', '\' and quotes mean something:
@@ -300,7 +301,7 @@ public static partial class MediaEditor
         }
         finally
         {
-            try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
+            SafeFile.DeleteFolder(temp);
         }
     }
 
@@ -309,9 +310,9 @@ public static partial class MediaEditor
     /// <summary>"clip (sheet).jpg": 16 frames spread evenly through the video, in a 4 × 4 grid.</summary>
     public static async Task<JobResult> SheetAsync(string input, CancellationToken ct = default)
     {
-        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail("ffmpeg is missing from Desk Wheel's folder.");
+        if (FfmpegConverter.Locate() is not { } ffmpeg) return JobResult.Fail(Tr("ffmpeg is missing from Desk Wheel's folder."));
         var duration = await DurationAsync(input, ct) ?? 0;
-        if (duration <= 0) return JobResult.Fail("Couldn't tell how long this video is.");
+        if (duration <= 0) return JobResult.Fail(Tr("Couldn't tell how long this video is."));
         var output = OutputPaths.Beside(input, ".jpg", "sheet");
         var rate = 16 / Math.Max(duration, 1);
         return await Finish(ffmpeg, ["-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-i", input,
@@ -327,11 +328,11 @@ public static partial class MediaEditor
             return JobResult.Ok(output);
         TryDelete(output);
         var last = r.ErrorTail.Trim().Split('\n').LastOrDefault()?.Trim();
-        return JobResult.Fail(string.IsNullOrEmpty(last) ? "ffmpeg failed without an error message." : last);
+        return JobResult.Fail(string.IsNullOrEmpty(last) ? Tr("ffmpeg failed without an error message.") : last);
     }
 
     private static void TryDelete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+        SafeFile.Delete(path);
     }
 }

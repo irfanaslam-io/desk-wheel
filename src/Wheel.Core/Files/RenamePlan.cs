@@ -61,12 +61,12 @@ public static class RenamePlan
 
             var to = Path.Combine(folder, name + ext);
             string? problem = null;
-            if (name.Length == 0) problem = "The new name is empty";
-            else if (name.IndexOfAny(Invalid) >= 0) problem = "Names can't contain / \\ : * ? \" < > |";
-            else if (name.StartsWith('.')) problem = "The name would hide the file";
-            else if (!taken.Add(to)) problem = "Another file would get the same name";
+            if (name.Length == 0) problem = Tr("The new name is empty");
+            else if (name.IndexOfAny(Invalid) >= 0) problem = Tr("Names can't contain / \\ : * ? \" < > |");
+            else if (name.StartsWith('.')) problem = Tr("The name would hide the file");
+            else if (!taken.Add(to)) problem = Tr("Another file would get the same name");
             else if (!string.Equals(from, to, StringComparison.OrdinalIgnoreCase) && (File.Exists(to) || Directory.Exists(to)))
-                problem = "A file with that name already exists";
+                problem = Tr("A file with that name already exists");
             items.Add(new RenameItem(from, problem is null ? to : from, problem));
         }
         return items;
@@ -98,7 +98,9 @@ public static class RenamePlan
         var restored = 0;
         foreach (var (from, to) in done.Reverse())
         {
-            if (!(File.Exists(to) || Directory.Exists(to)) || File.Exists(from) || Directory.Exists(from)) continue;
+            if (!(File.Exists(to) || Directory.Exists(to))) continue;
+            // On Mac and Windows disks the old name "exists" when only its case changed: it's the same file.
+            if (!CaseOnly(from, to) && (File.Exists(from) || Directory.Exists(from))) continue;
             try { Move(to, from); restored++; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
@@ -108,15 +110,23 @@ public static class RenamePlan
     private static void Move(string from, string to)
     {
         // A change of case only ("photo" → "Photo") needs a step through a temporary name on Mac and Windows.
-        if (string.Equals(from, to, StringComparison.OrdinalIgnoreCase) && !string.Equals(from, to, StringComparison.Ordinal))
+        if (CaseOnly(from, to))
         {
             var temp = from + ".wheel-rename";
             MoveOne(from, temp);
-            MoveOne(temp, to);
+            try { MoveOne(temp, to); }
+            catch
+            {
+                MoveOne(temp, from); // never leave the file under the temporary name
+                throw;
+            }
             return;
         }
         MoveOne(from, to);
     }
+
+    private static bool CaseOnly(string from, string to) =>
+        string.Equals(from, to, StringComparison.OrdinalIgnoreCase) && !string.Equals(from, to, StringComparison.Ordinal);
 
     private static void MoveOne(string from, string to)
     {

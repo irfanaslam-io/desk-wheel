@@ -29,12 +29,12 @@ internal sealed class PromptWindow : Window
 
         _input = new TextBox { Text = initial ?? "", Watermark = watermark, PasswordChar = password ? '•' : default };
         if (password)
-            _confirm = new TextBox { Watermark = "Type it again", PasswordChar = '•' };
+            _confirm = new TextBox { Watermark = Tr("Type it again"), PasswordChar = '•' };
 
-        var ok = Ui.Primary(password ? "Continue" : "OK", Confirm);
+        var ok = Ui.Primary(password ? Tr("Continue") : Tr("OK"), Confirm);
         ok.IsDefault = true;
         ok.MinWidth = 90;
-        var cancel = Ui.Secondary("Cancel", Close);
+        var cancel = Ui.Secondary(Tr("Cancel"), Close);
         cancel.IsCancel = true;
 
         var panel = new StackPanel
@@ -63,7 +63,7 @@ internal sealed class PromptWindow : Window
     {
         var text = _input.Text ?? "";
         string? problem = null;
-        if (_confirm is not null && _confirm.Text != text) problem = "The two don't match.";
+        if (_confirm is not null && _confirm.Text != text) problem = Tr("The two don't match.");
         else if (_check is not null) problem = _check(text);
         if (problem is not null)
         {

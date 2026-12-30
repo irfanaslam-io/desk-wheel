@@ -38,7 +38,7 @@ internal sealed class PdfViewerWindow : Window
     private readonly TextBox _pageBox = new() { Width = 46, HorizontalContentAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _pageCount = new() { VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Muted };
     private readonly TextBlock _zoomText = new() { VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Muted, Width = 44, TextAlignment = TextAlignment.Center };
-    private readonly TextBox _find = Ui.SearchBox("Find");
+    private readonly TextBox _find = Ui.SearchBox(Tr("Find"));
     private readonly TextBlock _findCount = new() { VerticalAlignment = VerticalAlignment.Center, Foreground = Ui.Muted, FontSize = Ui.CaptionSize, MinWidth = 60 };
     private readonly List<PageView> _views = [];
     private readonly DispatcherTimer _renderSoon = new() { Interval = TimeSpan.FromMilliseconds(60) };
@@ -54,7 +54,7 @@ internal sealed class PdfViewerWindow : Window
     {
         _platform = platform;
         _openWheel = openWheel;
-        Ui.Window(this, "PDF");
+        Ui.Window(this, Tr("PDF"));
         Width = 980;
         Height = 820;
         MinWidth = 560;
@@ -63,16 +63,16 @@ internal sealed class PdfViewerWindow : Window
         DragDrop.SetAllowDrop(this, true);
 
         // ---- toolbar
-        var open = Ui.IconButton(IconKind.Folder, "Open a PDF… (" + Cmd("O") + ")", () => _ = PickAsync());
-        var thumbs = Ui.IconButton(IconKind.List, "Page thumbnails", () => _thumbPanel!.IsVisible = !_thumbPanel.IsVisible);
-        var prev = Ui.IconButton(IconKind.Back, "Previous page (←)", () => GoToPage(CurrentPage() - 1));
-        var next = Ui.IconButton(IconKind.Forward, "Next page (→)", () => GoToPage(CurrentPage() + 1));
-        var zoomOut = Ui.IconButton(IconKind.ZoomOut, "Zoom out (" + Cmd("−") + ")", () => Zoom(1 / 1.2));
-        var zoomIn = Ui.IconButton(IconKind.ZoomIn, "Zoom in (" + Cmd("+") + ")", () => Zoom(1.2));
-        var fit = Ui.IconButton(IconKind.Expand, "Fit the width (" + Cmd("0") + ")", FitWidth);
-        var tools = Ui.Ghost("Tools", () => { if (_path.Length > 0) _openWheel([_path]); }, IconKind.Wheel, "Desk Wheel's PDF tools: merge, pages, compress, password, searchable…");
-        var print = Ui.Ghost("Print", Print, IconKind.Save, OperatingSystem.IsMacOS() ? "Opens it in Preview to print" : "Opens it in Microsoft Edge to print");
-        var show = Ui.IconButton(IconKind.Eye, OperatingSystem.IsMacOS() ? "Show in Finder" : "Show in File Explorer", () => { if (_path.Length > 0) _platform.Reveal(_path); });
+        var open = Ui.IconButton(IconKind.Folder, Trf($"Open a PDF… ({Cmd("O")})"), () => _ = PickAsync());
+        var thumbs = Ui.IconButton(IconKind.List, Tr("Page thumbnails"), () => _thumbPanel!.IsVisible = !_thumbPanel.IsVisible);
+        var prev = Ui.IconButton(IconKind.Back, Tr("Previous page (←)"), () => GoToPage(CurrentPage() - 1));
+        var next = Ui.IconButton(IconKind.Forward, Tr("Next page (→)"), () => GoToPage(CurrentPage() + 1));
+        var zoomOut = Ui.IconButton(IconKind.ZoomOut, Trf($"Zoom out ({Cmd("−")})"), () => Zoom(1 / 1.2));
+        var zoomIn = Ui.IconButton(IconKind.ZoomIn, Trf($"Zoom in ({Cmd("+")})"), () => Zoom(1.2));
+        var fit = Ui.IconButton(IconKind.Expand, Trf($"Fit the width ({Cmd("0")})"), FitWidth);
+        var tools = Ui.Ghost(Tr("Tools"), () => { if (_path.Length > 0) _openWheel([_path]); }, IconKind.Wheel, Tr("Desk Wheel's PDF tools: merge, pages, compress, password, searchable…"));
+        var print = Ui.Ghost(Tr("Print"), Print, IconKind.Save, OperatingSystem.IsMacOS() ? Tr("Opens it in Preview to print") : Tr("Opens it in Microsoft Edge to print"));
+        var show = Ui.IconButton(IconKind.Eye, OperatingSystem.IsMacOS() ? Tr("Show in Finder") : Tr("Show in File Explorer"), () => { if (_path.Length > 0) _platform.Reveal(_path); });
         _find.Width = 200;
         _find.KeyDown += (_, e) =>
         {
@@ -154,7 +154,7 @@ internal sealed class PdfViewerWindow : Window
         }
         catch (InvalidDataException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            var typed = await PromptWindow.AskAsync("Password", $"{Path.GetFileName(path)} is protected. Type its password to open it.", password: true);
+            var typed = await PromptWindow.AskAsync(Tr("Password"), Trf($"{Path.GetFileName(path)} is protected. Type its password to open it."), password: true);
             if (typed is not null) await OpenAsync(path, typed);
             else if (_pdf is null) Close();
             return;
@@ -164,14 +164,14 @@ internal sealed class PdfViewerWindow : Window
             Log.Write(ex);
             _pageCount.Text = "";
             _pages.Children.Clear();
-            _pages.Children.Add(Ui.Body($"Couldn't open {Path.GetFileName(path)}: {ex.Message}"));
+            _pages.Children.Add(Ui.Body(Trf($"Couldn't open {Path.GetFileName(path)}: {ex.Message}")));
             return;
         }
         foreach (var v in _views) v.Clear();
         _pdf?.Dispose();
         _pdf = pdf;
         _path = path;
-        Title = Path.GetFileName(path) + " · Desk Wheel";
+        Title = Trf($"{Path.GetFileName(path)} · Desk Wheel");
         _views.Clear();
         _pages.Children.Clear();
         for (var i = 0; i < pdf.PageCount; i++)
@@ -195,8 +195,8 @@ internal sealed class PdfViewerWindow : Window
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open a PDF", AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("PDF") { Patterns = ["*.pdf"] }],
+            Title = Tr("Open a PDF"), AllowMultiple = false,
+            FileTypeFilter = [new FilePickerFileType(Tr("PDF")) { Patterns = ["*.pdf"] }],
         });
         if (files.Count > 0 && files[0].TryGetLocalPath() is { } path) await OpenAsync(path);
     }
@@ -344,8 +344,8 @@ internal sealed class PdfViewerWindow : Window
         if (found.Count == 0)
         {
             var scanned = Enumerable.Range(0, Math.Min(pdf.PageCount, 3)).All(p => pdf.PageText(p).Trim().Length == 0);
-            _findCount.Text = scanned ? "No text (scanned)" : "Not found";
-            ToolTip.SetTip(_findCount, scanned ? "This PDF's pages are pictures. Tools → Searchable makes its text findable." : null);
+            _findCount.Text = scanned ? Tr("No text (scanned)") : Tr("Not found");
+            ToolTip.SetTip(_findCount, scanned ? Tr("This PDF's pages are pictures. Tools → Searchable makes its text findable.") : null);
             ShowMatches();
             return;
         }
@@ -356,7 +356,7 @@ internal sealed class PdfViewerWindow : Window
     {
         if (_matches.Count == 0) return;
         _match = ((_match + step) % _matches.Count + _matches.Count) % _matches.Count;
-        _findCount.Text = $"{_match + 1} of {_matches.Count}";
+        _findCount.Text = Trf($"{_match + 1} of {_matches.Count}");
         var m = _matches[_match];
         // Scroll so the match sits a third of the way down.
         var y = 24.0;

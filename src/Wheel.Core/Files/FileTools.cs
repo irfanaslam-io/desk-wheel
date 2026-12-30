@@ -42,7 +42,7 @@ public static class FileTools
         if (files.Count == 1)
         {
             var c = ChecksumOf(files[0]);
-            return ($"{Path.GetFileName(files[0])}\nSHA-256: {c.Sha256}\nMD5: {c.Md5}", null);
+            return (Trf($"{Path.GetFileName(files[0])}\nSHA-256: {c.Sha256}\nMD5: {c.Md5}"), null);
         }
         var root = OutputPaths.FolderFor(Path.GetFullPath(paths[0]));
         var lines = files.Select(f => $"{ChecksumOf(f).Sha256}  {Path.GetRelativePath(root, f).Replace('\\', '/')}").ToList();
@@ -60,7 +60,7 @@ public static class FileTools
         public int MinutesToRead => Math.Max(1, (int)Math.Round(Words / 230.0));
 
         public override string ToString() =>
-            $"{Words:N0} words · {Characters:N0} characters ({CharactersNoSpaces:N0} without spaces) · {Lines:N0} lines · {Paragraphs:N0} paragraphs · about {MinutesToRead} min to read";
+            Trf($"{Words:N0} words · {Characters:N0} characters ({CharactersNoSpaces:N0} without spaces) · {Lines:N0} lines · {Paragraphs:N0} paragraphs · about {MinutesToRead} min to read");
     }
 
     public static bool CanCount(string path) =>
@@ -94,7 +94,7 @@ public static class FileTools
             case ".docx":
             {
                 using var zip = ZipFile.OpenRead(path);
-                var entry = zip.GetEntry("word/document.xml") ?? throw new InvalidDataException("This Word file has no text part.");
+                var entry = zip.GetEntry("word/document.xml") ?? throw new InvalidDataException(Tr("This Word file has no text part."));
                 using var stream = entry.Open();
                 XNamespace w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
                 var doc = XDocument.Load(stream);
@@ -104,7 +104,7 @@ public static class FileTools
             case ".odt":
             {
                 using var zip = ZipFile.OpenRead(path);
-                var entry = zip.GetEntry("content.xml") ?? throw new InvalidDataException("This document has no text part.");
+                var entry = zip.GetEntry("content.xml") ?? throw new InvalidDataException(Tr("This document has no text part."));
                 using var stream = entry.Open();
                 XNamespace t = "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
                 var doc = XDocument.Load(stream);
@@ -136,7 +136,7 @@ public static class FileTools
     public static JobResult Join(IReadOnlyList<string> paths)
     {
         if (!CanJoin(paths))
-            return JobResult.Fail("Select two or more files of the same kind: TXT, MD, CSV or LOG.");
+            return JobResult.Fail(Tr("Select two or more files of the same kind: TXT, MD, CSV or LOG."));
         var ordered = paths.OrderBy(Path.GetFileName, NaturalComparer.Instance).ToList();
         var ext = Path.GetExtension(ordered[0]).ToLowerInvariant();
         var output = OutputPaths.Unique(Path.Combine(OutputPaths.FolderFor(ordered[0]), "Joined" + ext));
@@ -151,7 +151,12 @@ public static class FileTools
                 var start = 0;
                 if (header is null) header = lines[0];
                 else if (lines[0].Trim() == header.Trim()) start = 1;
-                foreach (var line in lines.Skip(start).Where(l => l.Length > 0)) sb.Append(line).Append("\r\n");
+                var inQuotes = false; // an empty line inside a quoted cell is part of the cell
+                foreach (var line in lines.Skip(start))
+                {
+                    if (line.Length > 0 || inQuotes) sb.Append(line).Append("\r\n");
+                    if (line.Count(c => c == '"') % 2 != 0) inQuotes = !inQuotes;
+                }
             }
         }
         else
@@ -177,8 +182,19 @@ public static class FileTools
     {
         var text = File.ReadAllText(path);
         var rows = ParseCsv(text);
-        if (rows.Count < 2) return JobResult.Fail($"{Path.GetFileName(path)} needs a header row and at least one row of data.");
-        var header = rows[0].Select((h, i) => string.IsNullOrWhiteSpace(h) ? $"column{i + 1}" : h.Trim()).ToList();
+        if (rows.Count < 2) return JobResult.Fail(Trf($"{Path.GetFileName(path)} needs a header row and at least one row of data."));
+        // As many names as the widest row, each different, or values would be lost: "phone", "phone" → "phone", "phone 2".
+        var header = Enumerable.Range(0, rows.Max(r => r.Count))
+            .Select(i => i < rows[0].Count && !string.IsNullOrWhiteSpace(rows[0][i]) ? rows[0][i].Trim() : $"column{i + 1}").ToList();
+        var used = header.ToHashSet(StringComparer.Ordinal);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < header.Count; i++)
+        {
+            if (seen.Add(header[i])) continue;
+            var n = 2;
+            while (!used.Add($"{header[i]} {n}")) n++;
+            seen.Add(header[i] = $"{header[i]} {n}");
+        }
         var output = OutputPaths.Beside(path, ".json");
         using (var stream = File.Create(output))
         using (var json = new Utf8JsonWriter(stream, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
@@ -251,7 +267,7 @@ public static class FileTools
     /// </summary>
     public static JobResult CleanOffice(string path)
     {
-        if (!CanCleanOffice(path)) return JobResult.Fail("Clean works on Word, Excel and PowerPoint files (.docx, .xlsx, .pptx).");
+        if (!CanCleanOffice(path)) return JobResult.Fail(Tr("Clean works on Word, Excel and PowerPoint files (.docx, .xlsx, .pptx)."));
         var output = OutputPaths.Beside(path, Path.GetExtension(path), "clean");
         File.Copy(path, output);
         try
@@ -283,8 +299,8 @@ public static class FileTools
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or System.Xml.XmlException or UnauthorizedAccessException)
         {
-            try { File.Delete(output); } catch (IOException) { }
-            return JobResult.Fail($"Couldn't clean {Path.GetFileName(path)}: {ex.Message}");
+            SafeFile.Delete(output);
+            return JobResult.Fail(Trf($"Couldn't clean {Path.GetFileName(path)}: {ex.Message}"));
         }
     }
 

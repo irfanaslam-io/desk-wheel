@@ -51,7 +51,7 @@ public sealed class PdfView : IDisposable
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             var handle = FPDF_LoadPage(_doc.Handle, page);
-            if (handle == IntPtr.Zero) throw new InvalidDataException($"Page {page + 1} couldn't be read.");
+            if (handle == IntPtr.Zero) throw new InvalidDataException(Trf($"Page {page + 1} couldn't be read."));
             var bitmap = FPDFBitmap_Create(width, height, 1);
             try
             {

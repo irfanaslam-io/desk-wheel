@@ -11,6 +11,7 @@ using SkiaSharp;
 using Wheel.App.Platform;
 using Wheel.Core;
 using Wheel.Core.Capture;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -20,7 +21,7 @@ namespace Wheel.App;
 /// </summary>
 internal sealed class App : Application, INotifier, IScreenToolHost
 {
-    private const string IdleTip = "Desk Wheel: " + Wheel.Core.Brand.Tagline;
+    private static string IdleTip => "Desk Wheel: " + Tr(Wheel.Core.Brand.Tagline);
 
     private IPlatform _platform = null!;
     private AppSettings _settings = null!;
@@ -112,8 +113,8 @@ internal sealed class App : Application, INotifier, IScreenToolHost
 
         if (!_settings.SeenWelcome)
         {
-            Notify("Desk Wheel is ready",
-                   "Click the orange button at the edge of your screen for screenshots (click the wheel's centre for more), or drop a file on it to convert it.");
+            Notify(Tr("Desk Wheel is ready"),
+                   Tr("Click the orange button at the edge of your screen for screenshots (click the wheel's centre for more), or drop a file on it to convert it."));
             _settings.SeenWelcome = true;
             _settings.Save();
         }
@@ -160,10 +161,11 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         {
             try
             {
+                await System.Threading.Tasks.Task.Run(() => JobRunner.DeleteOldReaderPages(JobRunner.ReaderFolder));
                 await Usage.FlushAsync();
                 if (_updater is not null) await _updater.CheckInBackgroundAsync();
             }
-            catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or IOException) { Log.Write(ex); }
+            catch (Exception ex) { Log.Write(ex); } // background work nobody asked for must never close the app
         }
         Avalonia.Threading.DispatcherTimer.RunOnce(Housekeeping, TimeSpan.FromSeconds(15));
         _housekeeping = new Avalonia.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(30) };
@@ -183,8 +185,8 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         _button?.SetUpdateBadge(waiting);
         if (_updateItem is not null)
         {
-            _updateItem.Header = _updater.Progress is { } p ? $"Updating Desk Wheel… {p:P0}"
-                : waiting is not null ? $"Install update {waiting}" : "Check for updates…";
+            _updateItem.Header = _updater.Progress is { } p ? Trf($"Updating Desk Wheel… {p:P0}")
+                : waiting is not null ? Trf($"Install update {waiting}") : Tr("Check for updates…");
             _updateItem.IsEnabled = !_updater.Installing;
         }
         SetBusy(_runningJobs);
@@ -193,8 +195,8 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     private int _runningJobs;
 
     /// <summary>The tray tooltip when nothing is running: the idle line, or the update waiting or downloading.</summary>
-    private string RestingTip => _updater?.Progress is { } p ? $"Desk Wheel: updating… {p:P0}"
-        : _updater?.Waiting is { } v ? $"Desk Wheel: update {v} is ready" : IdleTip;
+    private string RestingTip => _updater?.Progress is { } p ? Trf($"Desk Wheel: updating… {p:P0}")
+        : _updater?.Waiting is { } v ? Trf($"Desk Wheel: update {v} is ready") : IdleTip;
 
     private async Task UpdateFromMenuAsync()
     {
@@ -204,8 +206,8 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             var result = await _updater.CheckAsync();
             if (!result.Available)
             {
-                Notify(result.Problem is null ? "You're up to date" : "Couldn't check for updates",
-                       result.Problem ?? $"Desk Wheel {BuildConfig.Version} is the latest version.", error: result.Problem is not null);
+                Notify(result.Problem is null ? Tr("You're up to date") : Tr("Couldn't check for updates"),
+                       result.Problem ?? Trf($"Desk Wheel {BuildConfig.Version} is the latest version."), error: result.Problem is not null);
                 return;
             }
         }
@@ -226,7 +228,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         var listening = _platform.StartListening(out var problem);
         Log.Trace(listening ? "Key gesture: ON (permission granted)" : $"Key gesture: OFF. {problem}");
         if (!listening)
-            Notify("The key gesture needs a permission", problem ?? "Couldn't watch the keyboard.", error: true);
+            Notify(Tr("The key gesture needs a permission"), problem ?? Tr("Couldn't watch the keyboard."), error: true);
     }
 
     private void ShowButton()
@@ -252,7 +254,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
                 {
                     var (files, problem) = await _platform.GetSelectedFilesAsync();
                     Log.Trace($"  Desk Wheel asked for the selection: {(files is null ? "unreadable: " + problem : files.Length + " item(s)")}");
-                    if (files is null && problem is not null) Notify("Desk Wheel can't see your selection", problem, error: true);
+                    if (files is null && problem is not null) Notify(Tr("Desk Wheel can't see your selection"), problem, error: true);
                     return files;
                 },
             };
@@ -287,7 +289,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             _wheel?.CloseWheel();
             if (delaySeconds > 0)
             {
-                Notify("Screenshot", $"Capturing in {delaySeconds} seconds…");
+                Notify(Tr("Screenshot"), Trf($"Capturing in {delaySeconds} seconds…"));
                 await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
             }
 
@@ -309,7 +311,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             var (ok, problem) = await _platform.CaptureAsync(kind, path);
             if (!ok)
             {
-                if (problem is not null) Notify("Screenshot", problem, error: true);
+                if (problem is not null) Notify(Tr("Screenshot"), problem, error: true);
                 return;
             }
 
@@ -324,12 +326,12 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             if (_settings.ShowCapturePreview)
                 ShowPreview(path);
             else
-                Notify("Screenshot saved", System.IO.Path.GetFileName(path), reveal: path);
+                Notify(Tr("Screenshot saved"), System.IO.Path.GetFileName(path), reveal: path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            Notify("Screenshot failed", ex.Message, error: true);
+            Notify(Tr("Screenshot failed"), ex.Message, error: true);
         }
         finally
         {
@@ -358,7 +360,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         }
         finally
         {
-            try { File.Delete(frozen.Picture); } catch (IOException) { }
+            SafeFile.Delete(frozen.Picture);
         }
         if (result is null) return;
 
@@ -390,7 +392,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
                 if (finishOnSelect && _settings.ShowCapturePreview)
                     ShowPreview(path, recorded: true);
                 else
-                    Notify(copy ? "Copied and saved" : "Screenshot saved", System.IO.Path.GetFileName(path) + " · click to show it", reveal: path);
+                    Notify(copy ? Tr("Copied and saved") : Tr("Screenshot saved"), Trf($"{System.IO.Path.GetFileName(path)} · click to show it"), reveal: path);
                 break;
         }
     }
@@ -406,9 +408,9 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             try
             {
                 await _platform.CopyImageAsync(path);
-                Notify("Copied", "Screenshot copied to the clipboard");
+                Notify(Tr("Copied"), Tr("Screenshot copied to the clipboard"));
             }
-            catch (Exception ex) when (ex is IOException or InvalidOperationException) { Notify("Couldn't copy", ex.Message, error: true); }
+            catch (Exception ex) when (ex is IOException or InvalidOperationException) { Notify(Tr("Couldn't copy"), ex.Message, error: true); }
         };
         preview.PinRequested += () => new PinWindow(path).ShowNearCentre();
         preview.ShowsTextButton = _caps.HasOcr;
@@ -562,7 +564,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             var vlc = MediaEngine.Get(out var problem);
             if (vlc is null)
             {
-                Notify("The player didn't start", problem ?? "", error: true);
+                Notify(Tr("The player didn't start"), problem ?? "", error: true);
                 return;
             }
             var window = new PlayerWindow(_platform, vlc, playlist, start, CaptureFolder);
@@ -600,13 +602,13 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     {
         try
         {
-            Notify("Reading text…", System.IO.Path.GetFileName(imagePath));
+            Notify(Tr("Reading text…"), System.IO.Path.GetFileName(imagePath));
             _jobs.ReportText(await OcrEngine.RecognizeAsync(imagePath));
         }
         catch (IOException ex)
         {
             Log.Write(ex);
-            Notify("Couldn't read the text", ex.Message, error: true);
+            Notify(Tr("Couldn't read the text"), ex.Message, error: true);
         }
     }
 
@@ -631,7 +633,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             var (ok, problem) = await _platform.CaptureAsync(CaptureKind.Area, temp);
             if (!ok)
             {
-                if (problem is not null) Notify("Text", problem, error: true);
+                if (problem is not null) Notify(Tr("Text"), problem, error: true);
                 return;
             }
             _jobs.ReportText(await OcrEngine.RecognizeAsync(temp));
@@ -639,11 +641,11 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            Notify("Couldn't read the text", ex.Message, error: true);
+            Notify(Tr("Couldn't read the text"), ex.Message, error: true);
         }
         finally
         {
-            try { if (File.Exists(temp)) File.Delete(temp); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            SafeFile.Delete(temp);
             if (_settings.ShowButton) _button?.Show();
             _capturing = false;
         }
@@ -684,6 +686,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     /// <summary>Pushes settings into the engines and the platform. Called at start and after every change.</summary>
     private void ApplySettings()
     {
+        Lang.Use(_settings.Language);
         Ui.SetMode(_settings.Theme);
         OutputPaths.OverrideFolder = _settings.ConvertFolder;
         Wheel.Core.Converters.FfmpegConverter.SetOverride(_settings.FfmpegPath);
@@ -695,6 +698,20 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             if (_settings.ClipboardHistory && !_clipboard.Running) _clipboard.Start();
             else if (!_settings.ClipboardHistory && _clipboard.Running) _clipboard.Stop();
         }
+    }
+
+    /// <summary>A new language: the menu, the tooltips and the Settings window are made again in it. Other windows use it when they next open.</summary>
+    private void ShowNewLanguage()
+    {
+        if (_tray is not null) _tray.Menu = BuildMenu();
+        if (_updater is null) SetBusy(_runningJobs); else RefreshUpdateItem();
+        _button?.SetUpdateBadge(_updater?.Waiting);
+        if (_settingsWindow is not { } old) return;
+        var (position, width, height) = (old.Position, old.Width, old.Height);
+        old.Close();
+        OpenSettings();
+        if (_settingsWindow is not { } now) return;
+        (now.Position, now.Width, now.Height) = (position, width, height);
     }
 
     private void OpenSettings()
@@ -709,7 +726,9 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         var gestureWas = _settings.KeyGesture;
         window.Changed += () =>
         {
+            var language = Lang.Current;
             ApplySettings();
+            if (Lang.Current != language) Avalonia.Threading.Dispatcher.UIThread.Post(ShowNewLanguage); // after the list's own click has finished
             _caps = Capabilities.Detect() with { HasOcr = OcrEngine.IsAvailable, HasVision = BackgroundRemover.CanOffer, UpdateVersion = _updater?.Waiting }; // ffmpeg may have been found or removed
             if (_settings.ShowButton) ShowButton(); else HideButton();
             if (_settings.KeyGesture && !gestureWas) StartKeyGesture();
@@ -729,7 +748,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         var (pictures, start) = Wheel.Core.Files.ImageFolder.For(paths);
         if (pictures.Count == 0)
         {
-            Notify("No pictures", "There are no pictures here to view.");
+            Notify(Tr("No pictures"), Tr("There are no pictures here to view."));
             return null;
         }
         var viewer = new ViewerWindow(pictures, start, _platform, OpenEditorAsync,
@@ -755,7 +774,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException)
         {
             Log.Write(ex);
-            Notify("Can't edit this image", ex.Message, error: true);
+            Notify(Tr("Can't edit this image"), ex.Message, error: true);
         }
     }
 
@@ -786,13 +805,13 @@ internal sealed class App : Application, INotifier, IScreenToolHost
         Log.Trace($"  Selected in {_platform.FileManagerName}: {(files is null ? "unreadable: " + problem : files.Length + " item(s)")}");
         if (files is null)
         {
-            Notify("Desk Wheel can't see your selection", problem ?? "", error: true);
+            Notify(Tr("Desk Wheel can't see your selection"), problem ?? "", error: true);
             return;
         }
         if (files.Length == 0)
         {
-            Notify("Select files first",
-                   $"Select files in {_platform.FileManagerName}, then click the orange button or press {_platform.HotkeyName}. Or just drag a file onto the button.");
+            Notify(Tr("Select files first"),
+                   Trf($"Select files in {_platform.FileManagerName}, then click the orange button or press {_platform.HotkeyName}. Or just drag a file onto the button."));
             return;
         }
 
@@ -870,35 +889,35 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     {
         var menu = new NativeMenu();
 
-        var enabled = Check("Desk Wheel is on", _settings.Enabled, on => { _settings.Enabled = on; _settings.Save(); });
-        var allApps = Check($"Work in all apps (not just {_platform.FileManagerName})", _settings.WorkInAllApps,
+        var enabled = Check(Tr("Desk Wheel is on"), _settings.Enabled, on => { _settings.Enabled = on; _settings.Save(); });
+        var allApps = Check(Trf($"Work in all apps (not just {_platform.FileManagerName})"), _settings.WorkInAllApps,
                             on => { _settings.WorkInAllApps = on; _settings.Save(); });
         NativeMenuItem login;
         if (PackageInfo.IsPackaged)
         {
             // Store version: a Windows startup task, switched in Windows' own Startup apps list.
-            login = new NativeMenuItem("Start at sign-in…");
+            login = new NativeMenuItem(Tr("Start at sign-in…"));
             login.Click += (_, _) => Links.Open(PackageInfo.StartupSettings);
         }
         else
-            login = Check("Start at login", SafeGet(() => _platform.StartAtLogin), on =>
+            login = Check(Tr("Start at login"), SafeGet(() => _platform.StartAtLogin), on =>
             {
                 try { _platform.StartAtLogin = on; }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notify("Couldn't change that", ex.Message, error: true); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notify(Tr("Couldn't change that"), ex.Message, error: true); }
             });
 
-        var button = Check("Show the floating Desk Wheel button", _settings.ShowButton, on =>
+        var button = Check(Tr("Show the floating Desk Wheel button"), _settings.ShowButton, on =>
         {
             _settings.ShowButton = on;
             _settings.Save();
             if (on) ShowButton(); else HideButton();
         });
-        var clipboard = Check("Copy screenshots to the clipboard", _settings.CaptureToClipboard, on =>
+        var clipboard = Check(Tr("Copy screenshots to the clipboard"), _settings.CaptureToClipboard, on =>
         {
             _settings.CaptureToClipboard = on;
             _settings.Save();
         });
-        var gesture = Check("Drag + key gesture (advanced, needs permission)", _settings.KeyGesture, on =>
+        var gesture = Check(Tr("Drag + key gesture (advanced, needs permission)"), _settings.KeyGesture, on =>
         {
             _settings.KeyGesture = on;
             _settings.Save();
@@ -907,10 +926,10 @@ internal sealed class App : Application, INotifier, IScreenToolHost
 
         foreach (var (label, kind, delay) in new[]
                  {
-                     ("Screenshot area", CaptureKind.Area, 0),
-                     ("Screenshot window", CaptureKind.Window, 0),
-                     ("Screenshot full screen", CaptureKind.FullScreen, 0),
-                     ("Screenshot area in 5 seconds", CaptureKind.Area, 5),
+                     (Tr("Screenshot area"), CaptureKind.Area, 0),
+                     (Tr("Screenshot window"), CaptureKind.Window, 0),
+                     (Tr("Screenshot full screen"), CaptureKind.FullScreen, 0),
+                     (Tr("Screenshot area in 5 seconds"), CaptureKind.Area, 5),
                  })
         {
             var shortcut = delay == 0 ? $"   {_platform.CaptureShortcut(kind)}" : "";
@@ -918,19 +937,19 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             item.Click += (_, _) => _ = CaptureAsync(kind, delay);
             menu.Items.Add(item);
         }
-        var settingsItem = new NativeMenuItem("Settings…");
+        var settingsItem = new NativeMenuItem(Tr("Settings…"));
         settingsItem.Click += (_, _) => OpenSettings();
         menu.Items.Add(settingsItem);
 
-        var clipItem = new NativeMenuItem($"Clipboard history…    {(OperatingSystem.IsMacOS() ? "⌥⇧V" : "Alt+Shift+V")}");
+        var clipItem = new NativeMenuItem(Trf($"Clipboard history…    {(OperatingSystem.IsMacOS() ? "⌥⇧V" : "Alt+Shift+V")}"));
         clipItem.Click += (_, _) => OpenClipboard();
         menu.Items.Add(clipItem);
 
         foreach (var (label, run) in new (string, Action)[]
         {
-            ("Record the screen (or stop)", () => _ = Tools.RecordAsync(AnyWindow())),
-            ("Pick a colour", () => _ = Tools.PickColorAsync(AnyWindow())),
-            ("Read a QR code", () => _ = Tools.ScanQrAsync()),
+            (Tr("Record the screen (or stop)"), () => _ = Tools.RecordAsync(AnyWindow())),
+            (Tr("Pick a colour"), () => _ = Tools.PickColorAsync(AnyWindow())),
+            (Tr("Read a QR code"), () => _ = Tools.ScanQrAsync()),
         })
         {
             var toolItem = new NativeMenuItem(label);
@@ -938,19 +957,19 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             menu.Items.Add(toolItem);
         }
 
-        var playerItem = new NativeMenuItem("Player…");
+        var playerItem = new NativeMenuItem(Tr("Player…"));
         playerItem.Click += (_, _) => OpenPlayer([]);
         menu.Items.Add(playerItem);
 
-        var diskItem = new NativeMenuItem("Disk space…");
+        var diskItem = new NativeMenuItem(Tr("Disk space…"));
         diskItem.Click += (_, _) => OpenDisk(null);
         menu.Items.Add(diskItem);
 
-        var historyItem = new NativeMenuItem("History…");
+        var historyItem = new NativeMenuItem(Tr("History…"));
         historyItem.Click += (_, _) => OpenHistory();
         menu.Items.Add(historyItem);
 
-        var openShots = new NativeMenuItem("Open screenshots folder");
+        var openShots = new NativeMenuItem(Tr("Open screenshots folder"));
         openShots.Click += (_, _) =>
         {
             System.IO.Directory.CreateDirectory(CaptureFolder);
@@ -970,43 +989,43 @@ internal sealed class App : Application, INotifier, IScreenToolHost
 
         if (OperatingSystem.IsWindows() && !PackageInfo.IsPackaged)
         {
-            var sendTo = new NativeMenuItem("Add to right-click 'Send to'");
+            var sendTo = new NativeMenuItem(Tr("Add to right-click 'Send to'"));
             sendTo.Click += (_, _) =>
             {
                 if (!OperatingSystem.IsWindows()) return;
                 var ok = SendToShortcut.Install(out var message);
-                Notify(ok ? "Added to Send to" : "Couldn't add to Send to", message, error: !ok);
+                Notify(ok ? Tr("Added to Send to") : Tr("Couldn't add to Send to"), message, error: !ok);
             };
             menu.Items.Add(sendTo);
         }
 
-        var help = new NativeMenuItem("How to use");
+        var help = new NativeMenuItem(Tr("How to use"));
         help.Click += (_, _) =>
         {
-            Notify("How to use",
-                   $"Drop a file on the orange button, or select files and click it ({_platform.HotkeyName}). Screenshots: {_platform.CaptureShortcut(CaptureKind.Area)} area, {_platform.CaptureShortcut(CaptureKind.Window)} window, {_platform.CaptureShortcut(CaptureKind.FullScreen)} full screen, or right-click the button.");
+            Notify(Tr("How to use"),
+                   Trf($"Drop a file on the orange button, or select files and click it ({_platform.HotkeyName}). Screenshots: {_platform.CaptureShortcut(CaptureKind.Area)} area, {_platform.CaptureShortcut(CaptureKind.Window)} window, {_platform.CaptureShortcut(CaptureKind.FullScreen)} full screen, or right-click the button."));
         };
         menu.Items.Add(help);
 
-        menu.Items.Add(new NativeMenuItem(_caps.HasFfmpeg ? "Video & audio: ready" : "Video & audio: install ffmpeg to enable") { IsEnabled = false });
+        menu.Items.Add(new NativeMenuItem(_caps.HasFfmpeg ? Tr("Video & audio: ready") : Tr("Video & audio: install ffmpeg to enable")) { IsEnabled = false });
         menu.Items.Add(new NativeMenuItemSeparator());
 
         if (Updater.Available)
         {
-            _updateItem = new NativeMenuItem("Check for updates…");
+            _updateItem = new NativeMenuItem(Tr("Check for updates…"));
             _updateItem.Click += (_, _) => _ = UpdateFromMenuAsync();
             menu.Items.Add(_updateItem);
             RefreshUpdateItem();
         }
-        var support = new NativeMenuItem("Contact support (" + Wheel.Core.Brand.SupportEmail + ")");
+        var support = new NativeMenuItem(Trf($"Contact support ({Wheel.Core.Brand.SupportEmail})"));
         support.Click += (_, _) => Links.Open(Links.SupportMailto());
         menu.Items.Add(support);
-        var site = new NativeMenuItem("Powered by " + Wheel.Core.Brand.PoweredBy);
+        var site = new NativeMenuItem(Trf($"Powered by {Wheel.Core.Brand.PoweredBy}"));
         site.Click += (_, _) => Links.Open(Wheel.Core.Brand.Website);
         menu.Items.Add(site);
         menu.Items.Add(new NativeMenuItemSeparator());
 
-        var quit = new NativeMenuItem("Quit Desk Wheel");
+        var quit = new NativeMenuItem(Tr("Quit Desk Wheel"));
         quit.Click += (_, _) => Quit();
         menu.Items.Add(quit);
         return menu;
@@ -1060,7 +1079,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
             case FileKind.Archive: OpenArchive(path); break;
             case FileKind.Markdown: await _jobs.RunAsync(OptionRegistry.All.First(o => o.Id == "md.read"), [path]); break;
             case FileKind.Json: await _jobs.RunAsync(OptionRegistry.All.First(o => o.Id == "json.view"), [path]); break;
-            default: Notify("Desk Wheel can't open this", System.IO.Path.GetFileName(path), error: true); break;
+            default: Notify(Tr("Desk Wheel can't open this"), System.IO.Path.GetFileName(path), error: true); break;
         }
     }
 
@@ -1109,7 +1128,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     {
         _runningJobs = runningJobs;
         if (_tray is not null)
-            _tray.ToolTipText = runningJobs > 0 ? $"Desk Wheel: {runningJobs} job{(runningJobs == 1 ? "" : "s")} running" : RestingTip;
+            _tray.ToolTipText = runningJobs > 0 ? Trf($"Desk Wheel: {runningJobs} job{(runningJobs == 1 ? "" : "s")} running") : RestingTip;
     }
 
     private void Quit()

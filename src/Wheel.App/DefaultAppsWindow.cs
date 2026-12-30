@@ -25,16 +25,16 @@ internal sealed class DefaultAppsWindow : Window
     public DefaultAppsWindow(IPlatform platform)
     {
         _platform = platform;
-        Ui.Window(this, "Open files with Desk Wheel");
+        Ui.Window(this, Tr("Open files with Desk Wheel"));
         Width = 560;
         SizeToContent = SizeToContent.Height;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         var intro = Ui.Body(platform.CanSetDefaultApps
-            ? "Double-click a file and it opens in Desk Wheel. Choose which kinds; you can change this any time in Settings."
-            : "Double-click a file and it opens in Desk Wheel. Windows lets only you change default apps, in Settings: " +
-              "click the button below, then \"Set default\" at the top of Desk Wheel's page (Windows 11), or choose Desk Wheel for each file type.");
+            ? Tr("Double-click a file and it opens in Desk Wheel. Choose which kinds; you can change this any time in Settings.")
+            : Tr("Double-click a file and it opens in Desk Wheel. Windows lets only you change default apps, in Settings: " +
+              "click the button below, then \"Set default\" at the top of Desk Wheel's page (Windows 11), or choose Desk Wheel for each file type."));
 
         var list = new StackPanel { Spacing = 2 };
         foreach (var group in FileTypes.Groups)
@@ -51,7 +51,7 @@ internal sealed class DefaultAppsWindow : Window
                 Children =
                 {
                     new TextBlock { Text = group.Name, FontWeight = FontWeight.Medium, Foreground = Ui.Text },
-                    Ui.Caption($"{group.Examples()} · open in {group.OpensIn}", wrap: false),
+                    Ui.Caption(Trf($"{group.Examples()} · open in {group.OpensIn}"), wrap: false),
                 },
             };
             var row = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto"), Margin = new Thickness(0, 6) };
@@ -64,17 +64,17 @@ internal sealed class DefaultAppsWindow : Window
             list.Children.Add(row);
         }
 
-        var later = Ui.Ghost("Not now", Close);
+        var later = Ui.Ghost(Tr("Not now"), Close);
         var go = platform.CanSetDefaultApps
-            ? Ui.Primary("Use Desk Wheel for these", Apply, IconKind.Check)
-            : Ui.Primary("Open Windows Settings", () => { _platform.OpenDefaultAppsSettings(); Close(); }, IconKind.Settings);
+            ? Ui.Primary(Tr("Use Desk Wheel for these"), Apply, IconKind.Check)
+            : Ui.Primary(Tr("Open Windows Settings"), () => { _platform.OpenDefaultAppsSettings(); Close(); }, IconKind.Settings);
 
         Content = new StackPanel
         {
             Margin = new Thickness(24, 20), Spacing = 14,
             Children =
             {
-                Ui.Title("Open files with Desk Wheel"),
+                Ui.Title(Tr("Open files with Desk Wheel")),
                 intro,
                 Ui.Card(list, new Thickness(16, 6)),
                 _result,
@@ -90,7 +90,7 @@ internal sealed class DefaultAppsWindow : Window
         foreach (var (group, state) in _states)
         {
             var already = _platform.IsDefaultApp(group.MacTypes);
-            state.Text = already ? "Already Desk Wheel" : "";
+            state.Text = already ? Tr("Already Desk Wheel") : "";
             state.Foreground = already ? Ui.SuccessText : Ui.Muted;
         }
     }

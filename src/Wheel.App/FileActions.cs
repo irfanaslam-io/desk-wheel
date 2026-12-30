@@ -45,13 +45,13 @@ internal static class FileActions
                 {
                     var info = new FileInfo(paths[0]);
                     if (info.Length > 10 * 1024 * 1024)
-                        return JobResult.Fail("That picture is over 10 MB: too big to paste as text. Compress it first.");
+                        return JobResult.Fail(Tr("That picture is over 10 MB: too big to paste as text. Compress it first."));
                     platform.CopyText(Wheel.Core.Files.DataUrl.For(paths[0], File.ReadAllBytes(paths[0])));
                     return JobResult.Ok();
                 }
 
                 default:
-                    return JobResult.Fail($"Unknown action {option.Id}");
+                    return JobResult.Fail(Trf($"Unknown action {option.Id}"));
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception or InvalidOperationException)

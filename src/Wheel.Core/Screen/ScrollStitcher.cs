@@ -32,7 +32,7 @@ public sealed class ScrollStitcher
 
     public ScrollStitcher(int width, int height, int maxHeight = 20_000)
     {
-        if (width < 8 || height < 16) throw new ArgumentException("The area is too small to scroll.");
+        if (width < 8 || height < 16) throw new ArgumentException(Tr("The area is too small to scroll."));
         _width = width;
         _height = height;
         _maxHeight = Math.Max(height, maxHeight);
@@ -44,7 +44,7 @@ public sealed class ScrollStitcher
 
     public Step Add(byte[] bgra)
     {
-        if (bgra.Length < _rowBytes * _height) throw new ArgumentException("The picture is the wrong size.");
+        if (bgra.Length < _rowBytes * _height) throw new ArgumentException(Tr("The picture is the wrong size."));
         var (sig, informative) = Signatures(bgra);
 
         if (_last is null)
@@ -79,7 +79,7 @@ public sealed class ScrollStitcher
     /// <summary>The tall picture: everything added so far, then the footer from the last picture.</summary>
     public (byte[] Bgra, int Width, int Height) Compose()
     {
-        if (_last is null) throw new InvalidOperationException("Nothing was captured.");
+        if (_last is null) throw new InvalidOperationException(Tr("Nothing was captured."));
         var height = _rows.Count + _footer;
         var result = new byte[height * _rowBytes];
         for (var i = 0; i < _rows.Count; i++)

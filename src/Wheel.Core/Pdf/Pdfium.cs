@@ -159,7 +159,7 @@ internal static class Pdfium
         {
             Marshal.StructureToPtr(new FileWrite { Version = 1, WriteBlock = Marshal.GetFunctionPointerForDelegate(write) }, fw, false);
             if (FPDF_SaveAsCopy(document, fw, new CULong(FPDF_NO_INCREMENTAL)) == 0)
-                throw new IOException("PDFium couldn't save the PDF.");
+                throw new IOException(Tr("PDFium couldn't save the PDF."));
             GC.KeepAlive(write);
             return buffer.ToArray();
         }
@@ -187,11 +187,11 @@ internal static class Pdfium
                 Marshal.FreeHGlobal(_data);
                 throw new InvalidDataException(code switch
                 {
-                    4 => password is null ? "This PDF is password-protected." : "That password isn't right.",
-                    2 => "The PDF couldn't be found.",
-                    3 => "This file isn't a valid PDF, or it's damaged.",
-                    6 => "This PDF uses a security handler Desk Wheel doesn't support.",
-                    _ => $"PDFium couldn't open the PDF (error {code}).",
+                    4 => password is null ? Tr("This PDF is password-protected.") : Tr("That password isn't right."),
+                    2 => Tr("The PDF couldn't be found."),
+                    3 => Tr("This file isn't a valid PDF, or it's damaged."),
+                    6 => Tr("This PDF uses a security handler Desk Wheel doesn't support."),
+                    _ => Trf($"PDFium couldn't open the PDF (error {code})."),
                 });
             }
         }

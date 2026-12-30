@@ -95,6 +95,9 @@ internal interface IPlatform : IDisposable
     /// <summary>True while the primary mouse button is physically held (i.e. mid-drag).</summary>
     bool IsPrimaryButtonDown();
 
+    /// <summary>Physical Space state, read only while the drag wheel is open (it never takes focus).</summary>
+    bool IsSpaceDown();
+
     /// <summary>Debug detail: each mouse-state source, so --debug output shows which one sees the drag.</summary>
     string DescribeInput();
 
@@ -139,7 +142,7 @@ internal interface IPlatform : IDisposable
     bool CanSetDefaultApps => false;
 
     /// <summary>Mac: makes Desk Wheel the default for these types (Uniform Type Identifiers). Returns a problem, or null.</summary>
-    string? SetDefaultApp(System.Collections.Generic.IReadOnlyList<string> macTypes) => "Not supported here.";
+    string? SetDefaultApp(System.Collections.Generic.IReadOnlyList<string> macTypes) => Tr("Not supported here.");
 
     /// <summary>Mac: true when Desk Wheel already opens all these types. Windows: unknown (false).</summary>
     bool IsDefaultApp(System.Collections.Generic.IReadOnlyList<string> macTypes) => false;
@@ -148,12 +151,12 @@ internal interface IPlatform : IDisposable
     void OpenDefaultAppsSettings() { }
 
     /// <summary>"Trash" on a Mac, "Recycle Bin" on Windows.</summary>
-    string TrashName => OperatingSystem.IsMacOS() ? "Trash" : "Recycle Bin";
+    string TrashName => OperatingSystem.IsMacOS() ? Tr("Trash") : Tr("Recycle Bin");
 
     bool StartAtLogin { get; set; }
 
     static IPlatform Create() =>
         OperatingSystem.IsWindows() ? new WindowsPlatform()
         : OperatingSystem.IsMacOS() ? new MacPlatform()
-        : throw new PlatformNotSupportedException("Desk Wheel runs on macOS and Windows.");
+        : throw new PlatformNotSupportedException(Tr("Desk Wheel runs on macOS and Windows."));
 }

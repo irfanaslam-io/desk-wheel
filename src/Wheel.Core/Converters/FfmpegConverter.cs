@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Converters;
 
@@ -69,14 +70,14 @@ public static class FfmpegConverter
     }
 
     private static string InstallHint => OperatingSystem.IsMacOS()
-        ? "brew install ffmpeg-full"
-        : "winget install Gyan.FFmpeg";
+        ? Tr("brew install ffmpeg-full")
+        : Tr("winget install Gyan.FFmpeg");
 
     public static async Task<JobResult> RunAsync(WheelOption option, string input, CancellationToken ct = default)
     {
         var ffmpeg = Locate();
         if (ffmpeg is null)
-            return JobResult.Fail($"ffmpeg isn't installed. Run: {InstallHint}");
+            return JobResult.Fail(Trf($"ffmpeg isn't installed. Run: {InstallHint}"));
 
         var output = OutputPaths.Beside(input, option.TargetExtension, Suffixes.For(option));
         var encoders = Encoders(ffmpeg);
@@ -269,7 +270,7 @@ public static class FfmpegConverter
             case "aud.compress": a.AddRange(["-vn", "-c:a", "libmp3lame", "-b:a", "96k"]); break;
 
             default:
-                throw new NotSupportedException($"No ffmpeg recipe for {option.Id}");
+                throw new NotSupportedException(Trf($"No ffmpeg recipe for {option.Id}"));
         }
 
         a.AddRange(["-map_metadata", "0"]);
@@ -286,18 +287,18 @@ public static class FfmpegConverter
     private static string FriendlyError(string ffmpegError)
     {
         if (ffmpegError.Contains("Unknown encoder", StringComparison.OrdinalIgnoreCase))
-            return "This ffmpeg can't write that format. Choose a different ffmpeg in Settings → Conversions.";
+            return Tr("This ffmpeg can't write that format. Choose a different ffmpeg in Settings → Conversions.");
         if (ffmpegError.Contains("Invalid data found", StringComparison.OrdinalIgnoreCase))
-            return "The file looks damaged or isn't really this format.";
+            return Tr("The file looks damaged or isn't really this format.");
         if (ffmpegError.Contains("does not contain any stream", StringComparison.OrdinalIgnoreCase)
             || ffmpegError.Contains("matches no streams", StringComparison.OrdinalIgnoreCase))
-            return "There's no audio or video in this file to convert.";
+            return Tr("There's no audio or video in this file to convert.");
         var lastLine = ffmpegError.Trim().Split('\n').LastOrDefault()?.Trim();
-        return string.IsNullOrEmpty(lastLine) ? "ffmpeg failed without an error message." : lastLine;
+        return string.IsNullOrEmpty(lastLine) ? Tr("ffmpeg failed without an error message.") : lastLine;
     }
 
     private static void TryDelete(string path)
     {
-        try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { }
+        SafeFile.Delete(path);
     }
 }

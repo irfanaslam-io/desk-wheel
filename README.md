@@ -57,6 +57,7 @@ Drag a file onto the orange button at the edge of your screen and drop it on wha
 - **Picture viewer:** Next and Back through every picture in a folder with the arrow keys, zoom, full screen, and *Open With › Desk Wheel* in Finder and File Explorer.
 - **Markdown and JSON readers:** `.md` files as a clean, GitHub-style page; `.json` files as a coloured, foldable, searchable tree, plus Format, Minify and JSON → CSV.
 - **Safe by design:** originals are never changed or overwritten, and nothing leaves your computer.
+- **English, Arabic and Urdu**, with a right-to-left layout: **Settings → General → Language**.
 - **Light and dark themes** that follow your system, and **signed automatic updates**.
 
 ## Download
@@ -90,6 +91,7 @@ The [user guide](docs/USER-GUIDE.md) covers every tool in detail.
 | Action | Windows | Mac |
 | --- | --- | --- |
 | Open the wheel at the pointer | Ctrl+Shift+Space | ⌥ Space |
+| Next wheel while dragging a file over it | Space | Space |
 | Screenshot: area | Alt+Shift+1 | ⌥⇧1 |
 | Screenshot: window | Alt+Shift+2 | ⌥⇧2 |
 | Screenshot: full screen | Alt+Shift+3 | ⌥⇧3 |
@@ -107,7 +109,7 @@ The [user guide](docs/USER-GUIDE.md) covers every tool in detail.
 | **Tools** | Images: Compress, 50%, Size…, Rotate, No EXIF, View, Edit, Square, Flip, Grey, Watermark…, Text, Remove BG, Icons, Favicon, PDF · several images: Row, Column, Grid · PDF: Merge, Pages…, Delete…, Rotate, Compress, Searchable, Watermark…, Lock, Unlock, Split, Numbers, Images, Grey, Flatten, Clean · Video: Trim…, Compress, 50%, Mute, Frame, Join, Speed…, Rotate, Flip, 720p, 1080p, Sheet, Subtitles, Burn in · Audio: Trim…, Join, Speed…, Normalize, Mono, Compress · Rename, ZIP |
 | **Actions** | Copy files, Copy image, Copy path, Copy name, Open terminal here, Reveal, Copy to Desktop, Checksum, Base64 (pictures) |
 
-Only the choices that fit the files you're dragging are shown. Wheels with more than eight choices have a **More ›** segment.
+Only the choices that fit the files you're dragging are shown. Wheels with more than eight choices have a **More ›** segment. Convert and Tools link to each other: rest on **Tools ›** while dragging (or let go on it, then click) to reach Compress, Size… and the rest.
 
 ## Privacy
 

@@ -26,20 +26,20 @@ public static class PdfConverter
             return option.Id switch
             {
                 "pdf.to-png" or "pdf.to-jpg" => Each(inputs, p => ToImages(p, option.TargetExtension!, writeImage
-                    ?? throw new InvalidOperationException("No image writer."))),
+                    ?? throw new InvalidOperationException(Tr("No image writer.")))),
                 "pdf.to-txt" => Each(inputs, p => [ToText(p)]),
                 "pdf.merge" => JobResult.Ok(Merge(inputs)),
                 "pdf.split" => Each(inputs, Split),
                 "pdf.rotate" => Each(inputs, p => [Rotate(p)]),
                 "pdf.numbers" => Each(inputs, p => [AddPageNumbers(p)]),
-                _ => JobResult.Fail($"Unknown PDF option {option.Id}"),
+                _ => JobResult.Fail(Trf($"Unknown PDF option {option.Id}")),
             };
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
                                    or DllNotFoundException or EntryPointNotFoundException)
         {
             return JobResult.Fail(ex is DllNotFoundException or EntryPointNotFoundException
-                ? "The PDF engine (PDFium) is missing from this build."
+                ? Tr("The PDF engine (PDFium) is missing from this build.")
                 : ex.Message);
         }
     }
@@ -64,7 +64,7 @@ public static class PdfConverter
             using var doc = new Document(input);
             var count = doc.PageCount;
             if (count == 0)
-                throw new InvalidDataException("This PDF has no pages.");
+                throw new InvalidDataException(Tr("This PDF has no pages."));
 
             var stem = OutputPaths.StemOf(input);
             string folder = "";
@@ -111,7 +111,7 @@ public static class PdfConverter
     {
         var page = FPDF_LoadPage(doc, index);
         if (page == IntPtr.Zero)
-            throw new InvalidDataException($"Page {index + 1} couldn't be read.");
+            throw new InvalidDataException(Trf($"Page {index + 1} couldn't be read."));
         try
         {
             var scale = RenderDpi / 72.0; // PDF sizes are in points (1/72 inch)
@@ -121,7 +121,7 @@ public static class PdfConverter
 
             var bitmap = FPDFBitmap_Create(width, height, 1);
             if (bitmap == IntPtr.Zero)
-                throw new IOException($"Not enough memory to render page {index + 1}.");
+                throw new IOException(Trf($"Not enough memory to render page {index + 1}."));
             try
             {
                 FPDFBitmap_FillRect(bitmap, 0, 0, width, height, new CULong(0xFFFFFFFF)); // opaque white
@@ -177,7 +177,7 @@ public static class PdfConverter
         }
 
         if (sb.Length == 0)
-            throw new InvalidDataException("This PDF has no text to extract: its pages are pictures (a scan). Tools → Searchable reads them.");
+            throw new InvalidDataException(Tr("This PDF has no text to extract: its pages are pictures (a scan). Tools → Searchable reads them."));
 
         var output = OutputPaths.Beside(input, ".txt");
         File.WriteAllText(output, sb.Append('\n').ToString(), new UTF8Encoding(false));
@@ -188,7 +188,7 @@ public static class PdfConverter
     public static string Merge(IReadOnlyList<string> inputs)
     {
         if (inputs.Count < 2)
-            throw new IOException("Select two or more PDFs to merge.");
+            throw new IOException(Tr("Select two or more PDFs to merge."));
 
         var ordered = inputs.OrderBy(p => Path.GetFileName(p), NaturalComparer.Instance).ToList();
         lock (Sync)
@@ -203,7 +203,7 @@ public static class PdfConverter
                     using var src = new Document(path);
                     var pages = src.PageCount;
                     if (FPDF_ImportPages(merged, src.Handle, null, at) == 0)
-                        throw new InvalidDataException($"Couldn't copy pages from {Path.GetFileName(path)}.");
+                        throw new InvalidDataException(Trf($"Couldn't copy pages from {Path.GetFileName(path)}."));
                     at += pages;
                 }
                 var dir = OutputPaths.FolderFor(ordered[0]);
@@ -227,7 +227,7 @@ public static class PdfConverter
             using var src = new Document(input);
             var count = src.PageCount;
             if (count < 2)
-                throw new InvalidDataException("This PDF has only one page.");
+                throw new InvalidDataException(Tr("This PDF has only one page."));
 
             var folder = PagesFolder(input);
             Directory.CreateDirectory(folder);
@@ -238,7 +238,7 @@ public static class PdfConverter
                 try
                 {
                     if (FPDF_ImportPages(single, src.Handle, (i + 1).ToString(), 0) == 0)
-                        throw new InvalidDataException($"Couldn't copy page {i + 1}.");
+                        throw new InvalidDataException(Trf($"Couldn't copy page {i + 1}."));
                     File.WriteAllBytes(Path.Combine(folder, $"{stem}-{i + 1:000}.pdf"), Save(single));
                 }
                 finally
@@ -258,7 +258,7 @@ public static class PdfConverter
             EnsureInit();
             using var doc = new Document(input);
             var font = FPDFText_LoadStandardFont(doc.Handle, "Helvetica");
-            if (font == IntPtr.Zero) throw new IOException("The PDF engine couldn't load a font.");
+            if (font == IntPtr.Zero) throw new IOException(Tr("The PDF engine couldn't load a font."));
             try
             {
                 var count = doc.PageCount;
@@ -280,7 +280,7 @@ public static class PdfConverter
                         FPDFPageObj_Transform(text, 1, 0, 0, 1, width / 2 - (right - left) / 2, size * 2);
                         FPDFPage_InsertObject(page, text);
                         if (FPDFPage_GenerateContent(page) == 0)
-                            throw new IOException($"Couldn't write page {i + 1}.");
+                            throw new IOException(Trf($"Couldn't write page {i + 1}."));
                     }
                     finally
                     {
@@ -410,18 +410,18 @@ public static class PdfConverter
     public static string KeepPages(string input, IReadOnlyList<int> pages, string suffix)
     {
         if (pages.Count == 0)
-            throw new InvalidDataException("That would leave no pages.");
+            throw new InvalidDataException(Tr("That would leave no pages."));
         lock (Sync)
         {
             EnsureInit();
             using var src = new Document(input);
             if (pages.Any(p => p < 0 || p >= src.PageCount))
-                throw new InvalidDataException($"This PDF has {src.PageCount} pages.");
+                throw new InvalidDataException(Trf($"This PDF has {src.PageCount} pages."));
             var result = FPDF_CreateNewDocument();
             try
             {
                 if (FPDF_ImportPagesByIndex(result, src.Handle, pages.ToArray(), new CULong((uint)pages.Count), 0) == 0)
-                    throw new InvalidDataException("Couldn't copy the pages.");
+                    throw new InvalidDataException(Tr("Couldn't copy the pages."));
                 var output = OutputPaths.Beside(input, ".pdf", suffix);
                 File.WriteAllBytes(output, Save(result));
                 return output;
@@ -498,7 +498,7 @@ public static class PdfConverter
                     FPDF_ClosePage(page);
                 }
             }
-            return count == 0 ? JobResult.Fail($"{Path.GetFileName(input)} has no pictures in it.") : JobResult.Ok(folder);
+            return count == 0 ? JobResult.Fail(Trf($"{Path.GetFileName(input)} has no pictures in it.")) : JobResult.Ok(folder);
         }
     }
 
@@ -546,7 +546,7 @@ public static class PdfConverter
             for (var i = 0; i < doc.PageCount; i++)
             {
                 var handle = FPDF_LoadPage(doc.Handle, i);
-                if (handle == IntPtr.Zero) throw new InvalidDataException($"Page {i + 1} couldn't be read.");
+                if (handle == IntPtr.Zero) throw new InvalidDataException(Trf($"Page {i + 1} couldn't be read."));
                 try
                 {
                     // Width and height as the page is shown (/Rotate already applied by PDFium).
@@ -555,7 +555,7 @@ public static class PdfConverter
                     var shrink = Math.Min(1.0, MaxPixels / Math.Max(wPt * scale, hPt * scale));
                     int width = Math.Max(1, (int)Math.Round(wPt * scale * shrink)), height = Math.Max(1, (int)Math.Round(hPt * scale * shrink));
                     var bitmap = FPDFBitmap_Create(width, height, 1);
-                    if (bitmap == IntPtr.Zero) throw new IOException($"Not enough memory to render page {i + 1}.");
+                    if (bitmap == IntPtr.Zero) throw new IOException(Trf($"Not enough memory to render page {i + 1}."));
                     try
                     {
                         FPDFBitmap_FillRect(bitmap, 0, 0, width, height, new CULong(0xFFFFFFFF));

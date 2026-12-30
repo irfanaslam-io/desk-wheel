@@ -206,7 +206,7 @@ internal sealed partial class WindowsPlatform : IPlatform
                 if (GetClipboardSequenceNumber() != before)
                 {
                     await Task.Delay(150); // let the snipping tool finish writing every format
-                    return SaveClipboardImage(outputPng) ? (true, null) : (false, "The snip didn't contain an image.");
+                    return SaveClipboardImage(outputPng) ? (true, null) : (false, Tr("The snip didn't contain an image."));
                 }
                 if (DateTime.UtcNow - started > TimeSpan.FromSeconds(2) && Process.GetProcessesByName("ScreenClippingHost").Length == 0)
                     return (false, null); // overlay gone, nothing captured: cancelled
@@ -216,7 +216,7 @@ internal sealed partial class WindowsPlatform : IPlatform
         catch (Exception ex) when (ex is Win32Exception or IOException or InvalidDataException or InvalidOperationException)
         {
             Log.Write(ex);
-            return (false, "Screenshot failed: " + ex.Message);
+            return (false, Trf($"Screenshot failed: {ex.Message}"));
         }
     }
 
@@ -235,7 +235,7 @@ internal sealed partial class WindowsPlatform : IPlatform
         try
         {
             if (!BitBlt(mem, 0, 0, w, h, screen, r.Left, r.Top, SRCCOPY | CAPTUREBLT))
-                throw new IOException("Windows didn't allow the screen copy.");
+                throw new IOException(Tr("Windows didn't allow the screen copy."));
             SelectObject(mem, old);
             var header = new BITMAPINFOHEADER { biSize = 40, biWidth = w, biHeight = -h, biPlanes = 1, biBitCount = 32 };
             var px = new byte[w * h * 4];
@@ -317,15 +317,15 @@ internal sealed partial class WindowsPlatform : IPlatform
     public Task CopyImageAsync(string pngPath)
     {
         var png = File.ReadAllBytes(pngPath);
-        using var decoded = SKBitmap.Decode(png) ?? throw new IOException("Couldn't read the screenshot.");
-        using var bgraBitmap = decoded.Copy(SKColorType.Bgra8888) ?? throw new IOException("Couldn't convert the screenshot.");
+        using var decoded = SKBitmap.Decode(png) ?? throw new IOException(Tr("Couldn't read the screenshot."));
+        using var bgraBitmap = decoded.Copy(SKColorType.Bgra8888) ?? throw new IOException(Tr("Couldn't convert the screenshot."));
         var pixels = new byte[bgraBitmap.Width * bgraBitmap.Height * 4];
         for (var y = 0; y < bgraBitmap.Height; y++)
             Marshal.Copy(bgraBitmap.GetPixels() + y * bgraBitmap.RowBytes, pixels, y * bgraBitmap.Width * 4, bgraBitmap.Width * 4);
         var dib = Dib.FromBgra(bgraBitmap.Width, bgraBitmap.Height, pixels);
 
         if (!OpenClipboardWithRetry())
-            throw new IOException("The clipboard is busy. Try again.");
+            throw new IOException(Tr("The clipboard is busy. Try again."));
         try
         {
             EmptyClipboard();
@@ -346,8 +346,8 @@ internal sealed partial class WindowsPlatform : IPlatform
 
     public WindowsPlatform() => _proc = HookCallback;
 
-    public string FileManagerName => "File Explorer";
-    public string[] KeyLegend => ["Shift", "Ctrl", "Alt"];
+    public string FileManagerName => Tr("File Explorer");
+    public string[] KeyLegend => [Tr("Shift"), Tr("Ctrl"), Tr("Alt")];
     public string DataFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeskWheel");
 
     /// <summary>Must be called on the UI thread: the hook is serviced by that thread's message loop.</summary>
@@ -362,7 +362,7 @@ internal sealed partial class WindowsPlatform : IPlatform
         _hook = SetWindowsHookEx(WH_KEYBOARD_LL, _proc, GetModuleHandle(module?.ModuleName), 0);
         if (_hook == IntPtr.Zero)
         {
-            problem = $"Windows didn't allow the keyboard hook (error {Marshal.GetLastWin32Error()}). Use right-click → Send to instead.";
+            problem = Trf($"Windows didn't allow the keyboard hook (error {Marshal.GetLastWin32Error()}). Use right-click → Send to instead.");
             return false;
         }
         problem = null;
@@ -438,7 +438,7 @@ internal sealed partial class WindowsPlatform : IPlatform
         {
             var foreground = GetForegroundWindow().ToInt64();
             var shellType = Type.GetTypeFromProgID("Shell.Application")
-                            ?? throw new InvalidOperationException("Windows Shell isn't available.");
+                            ?? throw new InvalidOperationException(Tr("Windows Shell isn't available."));
             var shell = Activator.CreateInstance(shellType)!;
             var windows = Call(shell, "Windows")!;
             var count = Convert.ToInt32(Get(windows, "Count"));
@@ -460,7 +460,7 @@ internal sealed partial class WindowsPlatform : IPlatform
         catch (Exception ex) when (ex is COMException or TargetInvocationException or InvalidOperationException or InvalidCastException)
         {
             Log.Write(ex);
-            return Task.FromResult<(string[]?, string?)>((null, "Couldn't read the File Explorer selection."));
+            return Task.FromResult<(string[]?, string?)>((null, Tr("Couldn't read the File Explorer selection.")));
         }
 
         static object? Call(object target, string name, params object[] args) =>
@@ -477,6 +477,8 @@ internal sealed partial class WindowsPlatform : IPlatform
         var vk = GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON;
         return (GetAsyncKeyState(vk) & 0x8000) != 0;
     }
+
+    public bool IsSpaceDown() => (GetAsyncKeyState(0x20) & 0x8000) != 0; // VK_SPACE
 
     /// <summary>Avalonia on Windows is per-monitor DPI aware, so physical pixels match Window.Position.</summary>
     public PixelPoint CursorPixel(Screens screens)
@@ -515,7 +517,7 @@ internal sealed partial class WindowsPlatform : IPlatform
         for (var i = 0; i < 10 && !(opened = OpenClipboard(IntPtr.Zero)); i++)
             Thread.Sleep(20);
         if (!opened)
-            throw new IOException("The clipboard is busy. Try again.");
+            throw new IOException(Tr("The clipboard is busy. Try again."));
 
         try
         {
@@ -584,9 +586,9 @@ internal sealed partial class WindowsPlatform : IPlatform
         var code = SHFileOperation(ref op);
         var moved = paths.Where(p => !File.Exists(p) && !Directory.Exists(p)).ToList();
         string? problem = moved.Count == paths.Count ? null
-            : op.Aborted ? "Cancelled: nothing more was deleted."
-            : code != 0 ? $"Windows couldn't move some items to the Recycle Bin (code 0x{code:X}). They may be open in another app."
-            : "Some items couldn't be moved to the Recycle Bin.";
+            : op.Aborted ? Tr("Cancelled: nothing more was deleted.")
+            : code != 0 ? Trf($"Windows couldn't move some items to the Recycle Bin (code 0x{code:X}). They may be open in another app.")
+            : Tr("Some items couldn't be moved to the Recycle Bin.");
         return ((IReadOnlyList<string>)moved, problem);
     });
 

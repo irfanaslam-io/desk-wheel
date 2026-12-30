@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Clipboard;
 
@@ -15,9 +16,9 @@ public sealed record ClipEntry(string Id, DateTimeOffset At, ClipKind Kind, stri
     /// <summary>One line for the list: the text's first line, "Image 1280×720", or the file names.</summary>
     public string Title => Kind switch
     {
-        ClipKind.Image => $"Image {Width}×{Height}",
+        ClipKind.Image => Trf($"Image {Width}×{Height}"),
         ClipKind.Files when Files is { Length: 1 } f => Path.GetFileName(f[0].TrimEnd('/', '\\')),
-        ClipKind.Files => $"{Files?.Length ?? 0} files",
+        ClipKind.Files => Trf($"{Files?.Length ?? 0} files"),
         _ => FirstLine(Text ?? ""),
     };
 
@@ -192,7 +193,7 @@ public sealed class ClipboardStore
     private void DeleteImage(ClipEntry e)
     {
         if (e.Kind != ClipKind.Image) return;
-        try { File.Delete(ImagePath(e)); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        SafeFile.Delete(ImagePath(e));
     }
 
     private List<ClipEntry> Read()
@@ -212,9 +213,7 @@ public sealed class ClipboardStore
 
     private void Save()
     {
-        var temp = _index + ".tmp";
-        File.WriteAllText(temp, JsonSerializer.Serialize(_entries, Json));
-        File.Move(temp, _index, overwrite: true);
+        SafeFile.WriteAllText(_index, JsonSerializer.Serialize(_entries, Json));
     }
 
     private static string NewId() => Guid.NewGuid().ToString("N");

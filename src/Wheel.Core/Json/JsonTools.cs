@@ -31,7 +31,7 @@ public static class JsonTools
     {
         var info = new FileInfo(path);
         if (info.Length > MaxBytes)
-            throw new InvalidDataException($"{info.Name} is larger than {MaxBytes / 1024 / 1024} MB.");
+            throw new InvalidDataException(Trf($"{info.Name} is larger than {MaxBytes / 1024 / 1024} MB."));
         var bytes = File.ReadAllBytes(path);
         return Parse(bytes, info.Name);
     }
@@ -46,8 +46,8 @@ public static class JsonTools
         }
         catch (JsonException ex)
         {
-            var where = ex.LineNumber is { } line ? $" (line {line + 1}, column {(ex.BytePositionInLine ?? 0) + 1})" : "";
-            throw new InvalidDataException($"{name} isn't valid JSON{where}: {FirstSentence(ex.Message)}");
+            var where = ex.LineNumber is { } line ? Trf($" (line {line + 1}, column {(ex.BytePositionInLine ?? 0) + 1})") : "";
+            throw new InvalidDataException(Trf($"{name} isn't valid JSON{where}: {FirstSentence(ex.Message)}"));
         }
     }
 
@@ -105,7 +105,7 @@ public static class JsonTools
                 _ => null,
             };
             if (rows is null || rows.Count == 0)
-                return JobResult.Fail($"{Path.GetFileName(input)} has no list of records to turn into rows.");
+                return JobResult.Fail(Trf($"{Path.GetFileName(input)} has no list of records to turn into rows."));
 
             var columns = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -170,7 +170,7 @@ public static class JsonTools
     {
         if (_template is not null) return _template;
         using var stream = typeof(JsonTools).Assembly.GetManifestResourceStream("Wheel.Core.Json.JsonViewer.html")
-            ?? throw new InvalidOperationException("The JSON viewer page is missing from Desk Wheel.");
+            ?? throw new InvalidOperationException(Tr("The JSON viewer page is missing from Desk Wheel."));
         using var reader = new StreamReader(stream);
         return _template = reader.ReadToEnd();
     }
@@ -187,7 +187,7 @@ public static class JsonTools
         if (info.Length > MaxBytes)
         {
             data = "null";
-            error = $"{name} is larger than {MaxBytes / 1024 / 1024} MB, too big to show.";
+            error = Trf($"{name} is larger than {MaxBytes / 1024 / 1024} MB, too big to show.");
         }
         else
         {
@@ -207,10 +207,10 @@ public static class JsonTools
             .Replace("{{TITLE}}", WebUtility.HtmlEncode(name))
             .Replace("{{SIZE}}", Size(info.Length))
             .Replace("{{TREE}}", info.Length <= MaxTreeBytes ? "true" : "false")
+            .Replace("{{ERROR}}", JsonSerializer.Serialize(error).Replace("<", "\\u003c"))
             // Inside <script type="application/json">: "<" can only occur within strings, so escaping it is safe
             // and stops a "</script>" in the data from ending the block.
-            .Replace("{{DATA}}", data.Replace("<", "\\u003c"))
-            .Replace("{{ERROR}}", JsonSerializer.Serialize(error).Replace("<", "\\u003c"));
+            .Replace("{{DATA}}", data.Replace("<", "\\u003c")); // last, so a "{{...}}" in the file is left alone
     }
 
     /// <summary>"View": the page written to a temporary file (the same one each time for the same source).</summary>
@@ -233,7 +233,7 @@ public static class JsonTools
     }
 
     private static string Size(long bytes) =>
-        bytes < 1024 ? $"{bytes} bytes" : bytes < 1024 * 1024 ? $"{bytes / 1024.0:0.#} KB" : $"{bytes / 1024.0 / 1024:0.#} MB";
+        bytes < 1024 ? $"{bytes} bytes" : bytes < 1024 * 1024 ? Trf($"{bytes / 1024.0:0.#} KB") : Trf($"{bytes / 1024.0 / 1024:0.#} MB");
 
     private static string FirstSentence(string message)
     {

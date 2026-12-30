@@ -1,3 +1,4 @@
+using Wheel.Core.Files;
 namespace Wheel.Core.Converters;
 
 /// <summary>
@@ -73,7 +74,7 @@ public static class OfficeConverter
 
     public static async Task<JobResult> RunAsync(WheelOption option, string input, CancellationToken ct = default)
     {
-        var target = option.TargetExtension ?? throw new ArgumentException($"{option.Id} has no target format");
+        var target = option.TargetExtension ?? throw new ArgumentException(Trf($"{option.Id} has no target format"));
         var output = OutputPaths.Beside(input, target);
 
         JobResult? officeFailed = null;
@@ -93,10 +94,10 @@ public static class OfficeConverter
             var r = await ProcessRunner.RunAsync("/usr/bin/textutil", ["-convert", format, "-output", output, input], ct);
             return r.ExitCode == 0 && File.Exists(output)
                 ? JobResult.Ok(output)
-                : JobResult.Fail($"{Path.GetFileName(input)}: textutil couldn't convert it. {r.ErrorTail.Trim()}".Trim());
+                : JobResult.Fail(Trf($"{Path.GetFileName(input)}: textutil couldn't convert it. {r.ErrorTail.Trim()}").Trim());
         }
 
-        return JobResult.Fail(InstallHint);
+        return JobResult.Fail(Tr(InstallHint));
     }
 
     private static async Task<JobResult> WithLibreOfficeAsync(string soffice, string input, string target, string output, CancellationToken ct)
@@ -111,16 +112,14 @@ public static class OfficeConverter
             if (produced is null)
             {
                 var why = r.ErrorTail.Trim();
-                return JobResult.Fail($"{Path.GetFileName(input)}: LibreOffice couldn't convert it{(why.Length > 0 ? ": " + why : ".")}");
+                return JobResult.Fail(Trf($"{Path.GetFileName(input)}: LibreOffice couldn't convert it{(why.Length > 0 ? ": " + why : ".")}"));
             }
             File.Move(produced, output); // output is a fresh, unused name: nothing is overwritten
             return JobResult.Ok(output);
         }
         finally
         {
-            try { Directory.Delete(work, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            SafeFile.DeleteFolder(work);
         }
     }
 }

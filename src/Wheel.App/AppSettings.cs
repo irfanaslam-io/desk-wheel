@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text.Json;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -64,6 +65,9 @@ internal sealed class AppSettings
     /// <summary>"system" (follow macOS / Windows), "light" or "dark".</summary>
     public string Theme { get; set; } = "system";
 
+    /// <summary>"system" or a code from <see cref="Wheel.Core.Lang.All"/>.</summary>
+    public string Language { get; set; } = "system";
+
     /// <summary>Remember what's copied (kept on this computer only; password-manager copies are skipped).</summary>
     public bool ClipboardHistory { get; set; } = true;
 
@@ -92,19 +96,33 @@ internal sealed class AppSettings
     public static AppSettings Load(string folder)
     {
         var path = Path.Combine(folder, "settings.json");
-        AppSettings settings;
-        try
+        for (var attempt = 1; ; attempt++)
         {
-            settings = File.Exists(path)
-                ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) ?? new AppSettings()
-                : new AppSettings();
+            try
+            {
+                var settings = (File.Exists(path) ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path)) : null) ?? new AppSettings();
+                settings.WatchFolders ??= new();
+                settings.PinnedOptions ??= new();
+                settings._path = path;
+                return settings;
+            }
+            catch (JsonException ex)
+            {
+                // Damaged: start with the defaults, and keep what was there where it can still be repaired.
+                Log.Write(ex);
+                try { File.Copy(path, Path.Combine(folder, "settings.damaged.json"), overwrite: true); }
+                catch (Exception copy) when (copy is IOException or UnauthorizedAccessException) { Log.Write(copy); }
+                return new AppSettings { _path = path };
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Locked for a moment (a backup, a virus scan, a sync): try again. If it stays unreadable, use the
+                // defaults for now and never save them over the real settings (_path stays null).
+                if (attempt < 5) { System.Threading.Thread.Sleep(100); continue; }
+                Log.Write(ex);
+                return new AppSettings();
+            }
         }
-        catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
-        {
-            settings = new AppSettings(); // a broken file falls back to defaults rather than stopping the app
-        }
-        settings._path = path;
-        return settings;
     }
 
     public void Save()
@@ -112,11 +130,11 @@ internal sealed class AppSettings
         if (_path is null) return;
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            File.WriteAllText(_path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
+            SafeFile.WriteAllText(_path, JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            Log.Write(ex);
         }
     }
 }

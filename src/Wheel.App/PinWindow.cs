@@ -25,7 +25,7 @@ internal sealed class PinWindow : Window
         ShowInTaskbar = false;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.Manual;
-        Title = "Pinned screenshot";
+        Title = Tr("Pinned screenshot");
         SizeToContent = SizeToContent.WidthAndHeight;
 
         var bitmap = new Bitmap(path);

@@ -79,7 +79,7 @@ internal sealed class ClipboardWindow : Window
     private readonly ClipboardMonitor _monitor;
     private readonly Action<string, string> _notify;
     private readonly Action _openSettings;
-    private readonly TextBox _search = Ui.SearchBox("Search what you copied");
+    private readonly TextBox _search = Ui.SearchBox(Tr("Search what you copied"));
     private readonly StackPanel _list = new() { Spacing = 1 };
     private readonly ScrollViewer _scroll;
     private readonly TextBlock _empty = new() { Foreground = Ui.Muted, Margin = new Thickness(18, 24), TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
@@ -95,7 +95,8 @@ internal sealed class ClipboardWindow : Window
         _monitor = monitor;
         _notify = notify;
         _openSettings = openSettings;
-        Title = "Clipboard";
+        Title = Tr("Clipboard");
+        FlowDirection = Ui.Direction;
         Width = 460;
         Height = 560;
         CanResize = true;
@@ -105,8 +106,8 @@ internal sealed class ClipboardWindow : Window
         Background = Ui.Surface;
         Foreground = Ui.Text;
 
-        var clear = Ui.Ghost("Clear", () => _monitor.Store.ClearUnpinned(), IconKind.Trash, "Forget everything except pinned items");
-        var settings = Ui.IconButton(IconKind.Settings, "Clipboard settings", () => { CloseSoon(); _openSettings(); });
+        var clear = Ui.Ghost(Tr("Clear"), () => _monitor.Store.ClearUnpinned(), IconKind.Trash, Tr("Forget everything except pinned items"));
+        var settings = Ui.IconButton(IconKind.Settings, Tr("Clipboard settings"), () => { CloseSoon(); _openSettings(); });
         var footer = new DockPanel { Margin = new Thickness(14, 8, 10, 10) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { clear, settings } };
         DockPanel.SetDock(buttons, Dock.Right);
@@ -119,7 +120,7 @@ internal sealed class ClipboardWindow : Window
             Children =
             {
                 Docked(new TextBlock { Text = $"{(OperatingSystem.IsMacOS() ? "⌥⇧V" : "Alt+Shift+V")}", FontSize = 11.5, Foreground = Ui.Faint, VerticalAlignment = VerticalAlignment.Center }, Avalonia.Controls.Dock.Right),
-                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Ui.Icon(IconKind.Clipboard, 16, Ui.Muted), Ui.Heading("Clipboard") } },
+                new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { Ui.Icon(IconKind.Clipboard, 16, Ui.Muted), Ui.Heading(Tr("Clipboard")) } },
             },
         };
         _search.Margin = new Thickness(12, 10, 12, 8);
@@ -196,14 +197,14 @@ internal sealed class ClipboardWindow : Window
 
         _empty.IsVisible = _shown.Count == 0;
         _empty.Text = !string.IsNullOrWhiteSpace(_search.Text)
-            ? "No matches."
+            ? Tr("No matches.")
             : _monitor.Running
-                ? "Nothing yet. Text, images and files you copy will appear here."
-                : "Clipboard history is off. Turn it on in Settings.";
+                ? Tr("Nothing yet. Text, images and files you copy will appear here.")
+                : Tr("Clipboard history is off. Turn it on in Settings.");
         var count = _monitor.Store.Entries.Count;
         _status.Text = _monitor.Running
-            ? $"{count} item{(count == 1 ? "" : "s")} · kept on this computer only"
-            : "Paused";
+            ? Trf($"{count} item{(count == 1 ? "" : "s")} · kept on this computer only")
+            : Tr("Paused");
     }
 
     private Control Row(ClipEntry entry, int index)
@@ -221,7 +222,7 @@ internal sealed class ClipboardWindow : Window
         {
             ClipKind.Image => entry.Title,
             ClipKind.Files => string.Join(", ", (entry.Files ?? Array.Empty<string>()).Select(f => System.IO.Path.GetFileName(f.TrimEnd('/', '\\'))).Take(4)),
-            _ => $"{(entry.Text ?? "").Length:N0} characters",
+            _ => Trf($"{(entry.Text ?? "").Length:N0} characters"),
         };
         var meta = new TextBlock
         {
@@ -229,10 +230,10 @@ internal sealed class ClipboardWindow : Window
             Foreground = Ui.Faint, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
-        var pin = Ui.IconButton(IconKind.Star, entry.Pinned ? "Unpin" : "Pin: keep it at the top", () => _monitor.Store.SetPinned(entry, !entry.Pinned), 14);
+        var pin = Ui.IconButton(IconKind.Star, entry.Pinned ? Tr("Unpin") : Tr("Pin: keep it at the top"), () => _monitor.Store.SetPinned(entry, !entry.Pinned), 14);
         if (entry.Pinned)
             pin.Content = Ui.Icon(IconKind.Star, 14, new SolidColorBrush(Color.FromRgb(0xF6, 0xC9, 0x0E)));
-        var remove = Ui.IconButton(IconKind.Close, "Remove", () => _monitor.Store.Remove(entry), 12);
+        var remove = Ui.IconButton(IconKind.Close, Tr("Remove"), () => _monitor.Store.Remove(entry), 12);
         pin.Padding = remove.Padding = new Thickness(5);
 
         var body = new StackPanel { Spacing = 3, Children = { preview, meta } };
@@ -264,9 +265,9 @@ internal sealed class ClipboardWindow : Window
     private static string Ago(DateTimeOffset at)
     {
         var span = DateTimeOffset.Now - at;
-        if (span.TotalMinutes < 1) return "just now";
-        if (span.TotalHours < 1) return $"{(int)span.TotalMinutes} min ago";
-        if (span.TotalDays < 1) return $"{(int)span.TotalHours} h ago";
+        if (span.TotalMinutes < 1) return Tr("just now");
+        if (span.TotalHours < 1) return Trf($"{(int)span.TotalMinutes} min ago");
+        if (span.TotalDays < 1) return Trf($"{(int)span.TotalHours} h ago");
         return at.LocalDateTime.ToString("d MMM");
     }
 
@@ -340,7 +341,7 @@ internal sealed class ClipboardWindow : Window
                     var existing = (entry.Files ?? Array.Empty<string>()).Where(f => File.Exists(f) || Directory.Exists(f)).ToList();
                     if (existing.Count == 0)
                     {
-                        _notify("Those files are gone", "They were moved or deleted since you copied them.");
+                        _notify(Tr("Those files are gone"), Tr("They were moved or deleted since you copied them."));
                         return;
                     }
                     _platform.CopyFiles(existing);
@@ -351,12 +352,12 @@ internal sealed class ClipboardWindow : Window
             }
             _monitor.Store.Touch(entry, DateTimeOffset.Now);
             CloseSoon();
-            _notify("Copied", $"Paste with {(OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V")}");
+            _notify(Tr("Copied"), Trf($"Paste with {(OperatingSystem.IsMacOS() ? "⌘V" : "Ctrl+V")}"));
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            _notify("Couldn't copy it", ex.Message);
+            _notify(Tr("Couldn't copy it"), ex.Message);
         }
     }
 }

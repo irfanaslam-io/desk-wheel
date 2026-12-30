@@ -32,9 +32,9 @@ internal sealed class PackDownloadWindow : Window
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
         var file = pack.ForThisComputer;
-        _download = Ui.Primary(file is null ? "Not available here" : $"Download ({DiskScanner.FormatSize(file.Size)})", () => _ = DownloadAsync(), IconKind.Save);
+        _download = Ui.Primary(file is null ? Tr("Not available here") : Trf($"Download ({DiskScanner.FormatSize(file.Size)})"), () => _ = DownloadAsync(), IconKind.Save);
         _download.IsEnabled = file is not null;
-        var cancel = Ui.Ghost("Not now", Close);
+        var cancel = Ui.Ghost(Tr("Not now"), Close);
 
         var heading = new StackPanel
         {
@@ -79,12 +79,12 @@ internal sealed class PackDownloadWindow : Window
         _cts = new CancellationTokenSource();
         _download.IsEnabled = false;
         _progress.IsVisible = true;
-        _status.Text = "Connecting…";
+        _status.Text = Tr("Connecting…");
         _status.Foreground = Ui.Muted;
         var progress = new Progress<PackProgress>(p =>
         {
             _progress.Value = p.Total > 0 ? (double)p.Done / p.Total : 0;
-            _status.Text = p.Unpacking ? "Unpacking…" : $"{DiskScanner.FormatSize(p.Done)} of {DiskScanner.FormatSize(p.Total)}";
+            _status.Text = p.Unpacking ? Tr("Unpacking…") : Trf($"{DiskScanner.FormatSize(p.Done)} of {DiskScanner.FormatSize(p.Total)}");
         });
         try
         {
@@ -94,16 +94,16 @@ internal sealed class PackDownloadWindow : Window
         }
         catch (OperationCanceledException)
         {
-            _status.Text = "Download stopped.";
+            _status.Text = Tr("Download stopped.");
         }
         catch (Exception ex) when (ex is System.IO.IOException or System.Net.Http.HttpRequestException or UnauthorizedAccessException or InvalidOperationException)
         {
             Log.Write(ex);
             _status.Text = ex is System.Net.Http.HttpRequestException
-                ? "Couldn't reach GitHub. Check the internet connection and try again."
+                ? Tr("Couldn't reach GitHub. Check the internet connection and try again.")
                 : ex.Message;
             _status.Foreground = Ui.DangerText;
-            _download.Content = "Try again";
+            _download.Content = Tr("Try again");
             _download.IsEnabled = true;
             _progress.IsVisible = false;
         }

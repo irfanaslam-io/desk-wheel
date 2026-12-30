@@ -18,7 +18,7 @@ public static partial class SubtitleConverter
         {
             var cues = Parse(File.ReadAllText(input));
             if (cues.Count == 0)
-                return JobResult.Fail("No subtitle cues found in this file.");
+                return JobResult.Fail(Tr("No subtitle cues found in this file."));
 
             var text = option.Id switch
             {

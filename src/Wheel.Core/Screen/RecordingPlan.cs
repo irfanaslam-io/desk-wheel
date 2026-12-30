@@ -83,5 +83,5 @@ public static partial class RecordingPlan
         "-loop", "0", gif,
     ];
 
-    public static string FileName(DateTime at) => $"Screen Recording {at:yyyy-MM-dd} at {at:HH.mm.ss}.mp4";
+    public static string FileName(DateTime at) => FormattableString.Invariant($"Screen Recording {at:yyyy-MM-dd} at {at:HH.mm.ss}.mp4");
 }

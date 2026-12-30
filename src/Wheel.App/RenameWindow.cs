@@ -20,9 +20,9 @@ internal sealed class RenameWindow : Window
     private readonly IReadOnlyList<string> _paths;
     private readonly Action<string, string> _notify;
     private readonly TextBox _pattern = new() { Text = "{name}" };
-    private readonly TextBox _find = new() { Watermark = "Find" };
-    private readonly TextBox _replace = new() { Watermark = "Replace with" };
-    private readonly ComboBox _case = new() { ItemsSource = new[] { "Keep letter case", "lowercase", "UPPERCASE", "Title Case" }, SelectedIndex = 0 };
+    private readonly TextBox _find = new() { Watermark = Tr("Find") };
+    private readonly TextBox _replace = new() { Watermark = Tr("Replace with") };
+    private readonly ComboBox _case = new() { ItemsSource = new[] { Tr("Keep letter case"), "lowercase", Tr("UPPERCASE"), Tr("Title Case") }, SelectedIndex = 0 };
     private readonly NumericUpDown _start = new() { Value = 1, Minimum = 0, Maximum = 1_000_000, Increment = 1, FormatString = "0", Width = 140, HorizontalAlignment = HorizontalAlignment.Left };
     private readonly StackPanel _preview = new() { Spacing = 2 };
     private readonly TextBlock _summary = new() { Foreground = Ui.Muted, FontSize = Ui.CaptionSize, VerticalAlignment = VerticalAlignment.Center };
@@ -37,18 +37,18 @@ internal sealed class RenameWindow : Window
         _paths = paths;
         _current = paths;
         _notify = notify;
-        Ui.Window(this, $"Rename {paths.Count} item{(paths.Count == 1 ? "" : "s")}");
+        Ui.Window(this, Trf($"Rename {paths.Count} item{(paths.Count == 1 ? "" : "s")}"));
         Width = 760;
         Height = 660;
         MinWidth = 560;
         MinHeight = 440;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        _apply = Ui.Primary("Rename", Apply, IconKind.Check);
-        _undo = Ui.Ghost("Undo", Undo, IconKind.Undo, "Put the previous names back");
+        _apply = Ui.Primary(Tr("Rename"), Apply, IconKind.Check);
+        _undo = Ui.Ghost(Tr("Undo"), Undo, IconKind.Undo, Tr("Put the previous names back"));
         _undo.IsVisible = false;
 
         var tokens = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        foreach (var (token, tip) in new[] { ("{name}", "The current name"), ("{n}", "1, 2, 3… (padded: 01, 02…)"), ("{date}", "The file's date, 2026-11-24"), ("{folder}", "The folder's name") })
+        foreach (var (token, tip) in new[] { ("{name}", Tr("The current name")), ("{n}", Tr("1, 2, 3… (padded: 01, 02…)")), ("{date}", Tr("The file's date, 2026-11-24")), ("{folder}", Tr("The folder's name")) })
         {
             var b = Ui.Ghost(token, () => { }, tip: tip);
             b.Padding = new Thickness(8, 3);
@@ -65,7 +65,7 @@ internal sealed class RenameWindow : Window
             tokens.Children.Add(b);
         }
         var presets = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        foreach (var (label, pattern) in new[] { ("Number them", "{folder} {n}"), ("Date first", "{date} {name}"), ("Keep names", "{name}") })
+        foreach (var (label, pattern) in new[] { (Tr("Number them"), "{folder} {n}"), (Tr("Date first"), "{date} {name}"), (Tr("Keep names"), "{name}") })
         {
             var b = Ui.Secondary(label, () => _pattern.Text = pattern);
             b.Padding = new Thickness(10, 4);
@@ -74,15 +74,15 @@ internal sealed class RenameWindow : Window
         }
 
         var form = new Grid { ColumnDefinitions = new ColumnDefinitions("120,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto,Auto,Auto,Auto"), Margin = new Thickness(4, 8) };
-        AddRow(form, 0, "New name", _pattern);
-        AddRow(form, 1, "Insert", tokens);
-        AddRow(form, 2, "Presets", presets);
-        AddRow(form, 3, "Find and replace", new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*"), Children = { _find, Col(_replace, 2) } });
-        AddRow(form, 4, "Letter case", _case);
-        AddRow(form, 5, "Start numbers at", _start);
+        AddRow(form, 0, Tr("New name"), _pattern);
+        AddRow(form, 1, Tr("Insert"), tokens);
+        AddRow(form, 2, Tr("Presets"), presets);
+        AddRow(form, 3, Tr("Find and replace"), new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*"), Children = { _find, Col(_replace, 2) } });
+        AddRow(form, 4, Tr("Letter case"), _case);
+        AddRow(form, 5, Tr("Start numbers at"), _start);
         _case.MinWidth = 200;
 
-        var close = Ui.Secondary("Close", Close);
+        var close = Ui.Secondary(Tr("Close"), Close);
         var footer = new DockPanel { Margin = new Thickness(20, 12, 20, 16) };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { _undo, close, _apply } };
         DockPanel.SetDock(buttons, Dock.Right);
@@ -90,8 +90,8 @@ internal sealed class RenameWindow : Window
         footer.Children.Add(_summary);
 
         var columns = new Grid { ColumnDefinitions = new ColumnDefinitions("*,28,*"), Margin = new Thickness(12, 10, 12, 6) };
-        columns.Children.Add(Ui.Label("Current name"));
-        columns.Children.Add(Col(Ui.Label("New name"), 2));
+        columns.Children.Add(Ui.Label(Tr("Current name")));
+        columns.Children.Add(Col(Ui.Label(Tr("New name")), 2));
         var previewCard = new Border
         {
             Background = Ui.Surface, BorderBrush = Ui.Line, BorderThickness = new Thickness(1), CornerRadius = Ui.CardRadius,
@@ -111,7 +111,7 @@ internal sealed class RenameWindow : Window
             Children =
             {
                 Ui.Title(Title!),
-                Ui.Caption("The preview updates as you type. Nothing changes until you click Rename, nothing is ever overwritten, and Undo puts the old names back."),
+                Ui.Caption(Tr("The preview updates as you type. Nothing changes until you click Rename, nothing is ever overwritten, and Undo puts the old names back.")),
                 Ui.Card(form, new Thickness(16, 8)),
             },
         };
@@ -179,7 +179,7 @@ internal sealed class RenameWindow : Window
         }
         var changes = _plan.Count(i => i.Changes);
         var problems = _plan.Count(i => i.Problem is not null);
-        _summary.Text = $"{changes} will be renamed" + (problems > 0 ? $" · {problems} can't be (shown in red)" : "");
+        _summary.Text = Trf($"{changes} will be renamed{(problems > 0 ? Trf($" · {problems} can't be (shown in red)") : "")}");
         _apply.IsEnabled = changes > 0;
     }
 
@@ -192,8 +192,8 @@ internal sealed class RenameWindow : Window
         _current = _current.Select(p => renamed.TryGetValue(p.TrimEnd('/', '\\'), out var to) ? to : p).ToList();
         _undo.IsVisible = done.Count > 0;
         Refresh();
-        _notify(failed.Count == 0 ? "Renamed" : "Renamed, with problems",
-            failed.Count == 0 ? $"{done.Count} item{(done.Count == 1 ? "" : "s")} renamed" : $"{done.Count} renamed · {failed[0]}");
+        _notify(failed.Count == 0 ? Tr("Renamed") : Tr("Renamed, with problems"),
+            failed.Count == 0 ? Trf($"{done.Count} item{(done.Count == 1 ? "" : "s")} renamed") : Trf($"{done.Count} renamed · {failed[0]}"));
     }
 
     private void Undo()
@@ -204,6 +204,6 @@ internal sealed class RenameWindow : Window
         _lastDone = Array.Empty<(string, string)>();
         _undo.IsVisible = false;
         Refresh();
-        _notify("Undone", $"{restored} name{(restored == 1 ? "" : "s")} put back");
+        _notify(Tr("Undone"), Trf($"{restored} name{(restored == 1 ? "" : "s")} put back"));
     }
 }

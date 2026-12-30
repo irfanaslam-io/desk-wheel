@@ -59,7 +59,7 @@ tests/Wheel.Core.Tests  dependency-free test runner (dotnet run)
 
 ## What has been verified
 
-- **Core:** 85 tests pass with .NET 10.
+- **Core:** 149 tests pass with .NET 10. Known defects and what is still open: [QUALITY.md](QUALITY.md).
   - Option rules, including which formats each platform can offer.
   - Output naming.
   - SRT/VTT and ZIP/TAR.GZ/GZ round trips, including zip-slip protection.
@@ -74,6 +74,7 @@ tests/Wheel.Core.Tests  dependency-free test runner (dotnet run)
 Mac (✓ = confirmed):
 - [x] Drop a file on the button and convert it (JPG → WebP)
 - [x] Click the button; the centre steps Screenshot → Convert → Tools → Actions
+- [ ] Hold a file over the wheel and press Space: Convert → Tools → Actions → Convert; holding Space changes once, pressing outside the wheel does nothing; drop on Size… after switching
 - [x] Markdown → Read
 - [ ] Screenshots: Area, Window, Full, 5 s; the card's Copy, Edit, Text, Pin, drag-out
 - [ ] Editor: every tool, Beautify, Arabic text, Undo/Redo, Save, Copy

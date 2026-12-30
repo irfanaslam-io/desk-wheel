@@ -76,12 +76,12 @@ internal sealed class ScreenOverlayWindow : Window
             _sizeLabel.Child = new TextBlock { Foreground = Brushes.White, FontSize = purpose == Purpose.Measure ? 14 : 12 };
             _canvas.Children.Add(_sizeLabel);
             _canvas.Children.Add(Hint(hint ?? (purpose == Purpose.Measure
-                ? "Drag over anything to measure it · the size is copied · Esc to close"
-                : "Drag over the area to record · Esc to cancel")));
+                ? Tr("Drag over anything to measure it · the size is copied · Esc to close")
+                : Tr("Drag over the area to record · Esc to cancel"))));
         }
         else
         {
-            _canvas.Children.Add(Hint("Click to copy a colour · Esc to cancel"));
+            _canvas.Children.Add(Hint(Tr("Click to copy a colour · Esc to cancel")));
         }
 
         _loupe = new Border
@@ -159,7 +159,7 @@ internal sealed class ScreenOverlayWindow : Window
     private static async Task<object?> ShowAsync(Purpose purpose, string screenshot, PixelRect screenBounds, double scaling,
                                                  string? hint = null, Action<ScreenRect>? measured = null)
     {
-        var pixels = SKBitmap.Decode(screenshot) ?? throw new IOException("Couldn't read the screen picture.");
+        var pixels = SKBitmap.Decode(screenshot) ?? throw new IOException(Tr("Couldn't read the screen picture."));
         Bitmap picture;
         using (var stream = File.OpenRead(screenshot))
             picture = new Bitmap(stream);
@@ -237,11 +237,11 @@ internal sealed class ScreenOverlayWindow : Window
     private string SizeText(int w, int h)
     {
         if (_purpose != Purpose.Measure) return $"{w} × {h}";
-        var text = $"{w} × {h} px";
+        var text = Trf($"{w} × {h} px");
         // Pictures of a high-resolution screen have more pixels than the screen has points (Retina: 2 per point).
         var perPoint = _pixels.Width / Width;
         if (perPoint > 1.05)
-            text += $"  ·  {Math.Round(w / perPoint)} × {Math.Round(h / perPoint)} pt";
+            text += Trf($"  ·  {Math.Round(w / perPoint)} × {Math.Round(h / perPoint)} pt");
         return text;
     }
 
@@ -277,7 +277,7 @@ internal sealed class ScreenOverlayWindow : Window
             if (x2 - x1 >= 2 || y2 - y1 >= 2)
             {
                 _measured?.Invoke(new ScreenRect(x1, y1, x2 - x1, y2 - y1));
-                ((TextBlock)_sizeLabel.Child!).Text = SizeText(x2 - x1, y2 - y1) + "  ·  copied";
+                ((TextBlock)_sizeLabel.Child!).Text = Trf($"{SizeText(x2 - x1, y2 - y1)}  ·  copied");
             }
             return; // stays open for the next measurement
         }

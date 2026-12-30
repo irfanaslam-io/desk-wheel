@@ -52,7 +52,7 @@ internal sealed class PreviewWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = CardWidth;
         SizeToContent = SizeToContent.Height;
-        Title = "Desk Wheel screenshot";
+        Title = Tr("Desk Wheel screenshot");
 
         var thumb = new Image
         {
@@ -61,7 +61,7 @@ internal sealed class PreviewWindow : Window
             MaxHeight = ThumbMaxHeight,
             Cursor = new Cursor(StandardCursorType.Hand),
         };
-        ToolTip.SetTip(thumb, "Drag into any app");
+        ToolTip.SetTip(thumb, Tr("Drag into any app"));
         thumb.PointerPressed += (_, e) =>
         {
             if (e.GetCurrentPoint(thumb).Properties.IsLeftButtonPressed) _pressAt = e.GetPosition(this);
@@ -71,7 +71,7 @@ internal sealed class PreviewWindow : Window
 
         var name = System.IO.Path.GetFileName(path);
         var header = new DockPanel { Margin = new Thickness(2, 0, 0, 0) };
-        var close = Ui.IconButton(IconKind.Close, "Close", Close, 12);
+        var close = Ui.IconButton(IconKind.Close, Tr("Close"), Close, 12);
         close.Padding = new Thickness(5);
         DockPanel.SetDock(close, Dock.Right);
         header.Children.Add(close);
@@ -80,7 +80,7 @@ internal sealed class PreviewWindow : Window
             Spacing = 1, VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = name.StartsWith("QR code") ? "QR code ready" : "Screenshot saved", FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Ui.Text },
+                new TextBlock { Text = name.StartsWith("QR code") ? Tr("QR code ready") : Tr("Screenshot saved"), FontSize = 13, FontWeight = FontWeight.SemiBold, Foreground = Ui.Text },
                 new TextBlock { Text = name, FontSize = 11.5, Foreground = Ui.Muted, TextTrimming = TextTrimming.CharacterEllipsis },
             },
         });
@@ -91,15 +91,15 @@ internal sealed class PreviewWindow : Window
             BorderBrush = Ui.Line, BorderThickness = new Thickness(1), Child = thumb,
         };
 
-        _textButton = Action(IconKind.Text, "Text", "Copy the text in it", () => TextRequested?.Invoke());
+        _textButton = Action(IconKind.Text, Tr("Text"), Tr("Copy the text in it"), () => TextRequested?.Invoke());
         _textButton.IsVisible = false;
         var actions = new Avalonia.Controls.Primitives.UniformGrid { Rows = 1 };
-        actions.Children.Add(Action(IconKind.Copy, "Copy", "Copy the picture", () => CopyRequested?.Invoke()));
-        actions.Children.Add(Action(IconKind.Edit, "Edit", "Mark up, blur, crop, beautify", () => { EditRequested?.Invoke(); Close(); }));
+        actions.Children.Add(Action(IconKind.Copy, Tr("Copy"), Tr("Copy the picture"), () => CopyRequested?.Invoke()));
+        actions.Children.Add(Action(IconKind.Edit, Tr("Edit"), Tr("Mark up, blur, crop, beautify"), () => { EditRequested?.Invoke(); Close(); }));
         actions.Children.Add(_textButton);
-        actions.Children.Add(Action(IconKind.Pin, "Pin", "Keep it floating on top", () => { PinRequested?.Invoke(); Close(); }));
-        actions.Children.Add(Action(IconKind.Wheel, "Convert", "Open the wheel for it", () => { WheelRequested?.Invoke(); Close(); }));
-        actions.Children.Add(Action(IconKind.Folder, "Show", "Show in the folder", () => { ShowRequested?.Invoke(); Close(); }));
+        actions.Children.Add(Action(IconKind.Pin, Tr("Pin"), Tr("Keep it floating on top"), () => { PinRequested?.Invoke(); Close(); }));
+        actions.Children.Add(Action(IconKind.Wheel, Tr("Convert"), Tr("Open the wheel for it"), () => { WheelRequested?.Invoke(); Close(); }));
+        actions.Children.Add(Action(IconKind.Folder, Tr("Show"), Tr("Show in the folder"), () => { ShowRequested?.Invoke(); Close(); }));
 
         Content = new Border
         {
@@ -151,7 +151,7 @@ internal sealed class PreviewWindow : Window
             var result = await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
             if (result != DragDropEffects.None) Close();
         }
-        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+        catch (Exception ex) // Windows reports drag problems as COM errors
         {
             Log.Write(ex);
         }

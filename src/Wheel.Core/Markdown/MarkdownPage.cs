@@ -49,7 +49,7 @@ public static class MarkdownPage
     {
         var info = new FileInfo(path);
         if (info.Length > MaxBytes)
-            throw new InvalidDataException($"{info.Name} is over 5 MB, too large to show as a page.");
+            throw new InvalidDataException(Trf($"{info.Name} is over 5 MB, too large to show as a page."));
         return File.ReadAllText(path); // detects UTF-8/UTF-16 byte-order marks; UTF-8 otherwise
     }
 
@@ -248,6 +248,9 @@ public static class MarkdownPage
             .forEach(function (el) { el.setAttribute('dir', 'auto'); });
 
           // Heading ids as GitHub makes them, so #links work, plus the contents list.
+          // The base tag points relative images at the source folder. Fragment links must instead
+          // point at this reading page, otherwise clicking Contents opens the source folder.
+          var pageUrl = location.href.split('#')[0];
           var used = {}, headings = [];
           content.querySelectorAll('h1, h2, h3, h4, h5, h6').forEach(function (h) {
             var base = h.textContent.trim().toLowerCase()
@@ -257,7 +260,7 @@ public static class MarkdownPage
             used[id] = true;
             h.id = id;
             var a = document.createElement('a');
-            a.className = 'heading-link'; a.href = '#' + id; a.textContent = '#'; a.setAttribute('aria-hidden', 'true');
+            a.className = 'heading-link'; a.href = pageUrl + '#' + id; a.textContent = '#'; a.setAttribute('aria-hidden', 'true');
             h.appendChild(a);
             if (/^H[1-3]$/.test(h.tagName)) headings.push(h);
           });
@@ -268,7 +271,8 @@ public static class MarkdownPage
             var t = document.createElement('div'); t.className = 'toc-title'; t.textContent = 'Contents'; toc.appendChild(t);
             headings.forEach(function (h) {
               var a = document.createElement('a');
-              a.href = '#' + h.id;
+              a.href = pageUrl + '#' + h.id;
+              a.dataset.headingId = h.id;
               a.textContent = h.firstChild ? h.firstChild.textContent.trim() || h.textContent : h.textContent;
               a.className = 'l' + (+h.tagName[1] - top + 1);
               a.setAttribute('dir', 'auto');
@@ -281,7 +285,7 @@ public static class MarkdownPage
             var spy = new IntersectionObserver(function (entries) {
               entries.forEach(function (e) {
                 if (!e.isIntersecting) return;
-                links.forEach(function (l) { l.classList.toggle('current', l.getAttribute('href') === '#' + e.target.id); });
+                links.forEach(function (l) { l.classList.toggle('current', l.dataset.headingId === e.target.id); });
               });
             }, { rootMargin: '-70px 0px -70% 0px' });
             headings.forEach(function (h) { spy.observe(h); });
@@ -302,7 +306,9 @@ public static class MarkdownPage
 
           // Web links open in a new tab; links within the page stay.
           content.querySelectorAll('a[href]').forEach(function (a) {
-            if (/^https?:/i.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+            var href = a.getAttribute('href');
+            if (href.startsWith('#')) a.href = pageUrl + href;
+            else if (/^https?:/i.test(href) && a.href.split('#')[0] !== pageUrl) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
           });
 
           var words = (content.textContent.match(/\S+/g) || []).length;

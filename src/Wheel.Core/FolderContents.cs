@@ -41,20 +41,20 @@ public static class FolderContents
         var n = batch.Files.Count;
         var noun = batch.Kind switch
         {
-            FileKind.Image => "image",
-            FileKind.Video => "video",
-            FileKind.Audio => "audio file",
-            FileKind.Pdf => "PDF",
-            FileKind.Archive => "archive",
-            FileKind.Subtitle => "subtitle file",
-            FileKind.Document => "document",
-            FileKind.Spreadsheet => "spreadsheet",
-            FileKind.Presentation => "presentation",
-            FileKind.Markdown => "Markdown file",
-            FileKind.Json => "JSON file",
-            _ => "file",
+            FileKind.Image => Tr("image"),
+            FileKind.Video => Tr("video"),
+            FileKind.Audio => Tr("audio file"),
+            FileKind.Pdf => Tr("PDF"),
+            FileKind.Archive => Tr("archive"),
+            FileKind.Subtitle => Tr("subtitle file"),
+            FileKind.Document => Tr("document"),
+            FileKind.Spreadsheet => Tr("spreadsheet"),
+            FileKind.Presentation => Tr("presentation"),
+            FileKind.Markdown => Tr("Markdown file"),
+            FileKind.Json => Tr("JSON file"),
+            _ => Tr("file"),
         };
-        return $"{n} {noun}{(n == 1 ? "" : "s")}";
+        return Trf($"{n} {noun}{(n == 1 ? "" : "s")}");
     }
 
     private static IEnumerable<string> FilesIn(string folder)

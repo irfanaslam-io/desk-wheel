@@ -32,7 +32,7 @@ public static class OptionRegistry
             C("img.to-gif", "GIF", "Convert to GIF", EngineKind.Image, ".gif", Requirement.ImageFallback),
             C("img.to-bmp", "BMP", "Convert to BMP", EngineKind.Image, ".bmp", Requirement.ImageFallback),
             T("img.cutout", "Remove BG", "Remove the background, keep the subject (transparent PNG)", EngineKind.Vision, ".png"),
-            T("img.compress", "Compress", "Compress as JPG, quality 70", EngineKind.Image, ".jpg"),
+            T("img.compress", "Compress", "Make the file smaller (JPG, or WebP if it has see-through parts)", EngineKind.Image, ".jpg"),
             T("img.resize-half", "50%", "Resize to half width and height", EngineKind.Image),
             T("img.resize", "Size…", "Resize to a size you type: 1920x1080, 1080, x720 or 25%", EngineKind.Image, many: true),
             T("img.rotate", "Rotate", "Rotate 90° clockwise", EngineKind.Image),
@@ -225,7 +225,7 @@ public static class OptionRegistry
     public static IEnumerable<WheelOption> All =>
         ByKind.Values.SelectMany(v => v).Concat(Openers.Values).Concat(ByExtension.Select(x => x.Option)).Concat(AnySelectionTools).Concat(ActionOptions).Concat(CaptureOptions);
 
-    public const string MoreId = "nav.more", BackId = "nav.back", UpdateId = "cap.update";
+    public const string MoreId = "nav.more", BackId = "nav.back", UpdateId = "cap.update", ToolsId = "nav.tools", ConvertId = "nav.convert";
 
     /// <summary>
     /// The first choice for files Desk Wheel can show: open them (picture viewer, player, PDF viewer, archive).
@@ -281,6 +281,22 @@ public static class OptionRegistry
         return list;
     }
 
+    /// <summary>
+    /// The first page of Convert gets a "Tools ›" segment, and Tools a "Convert ›" one (before "More ›"): mid-drag
+    /// there is no click to change wheels, so without it Compress, Size… and the rest can't be reached.
+    /// This is one segment on top of <see cref="MaxSegments"/>.
+    /// </summary>
+    public static IReadOnlyList<WheelOption> WithWheelLink(IReadOnlyList<WheelOption> page, WheelMode mode)
+    {
+        if (mode is not (WheelMode.Convert or WheelMode.Tools) || page.Any(o => o.Id == BackId)) return page;
+        var link = mode == WheelMode.Convert
+            ? new WheelOption(ToolsId, "Tools ›", "Compress, resize, rename, ZIP and more", mode, EngineKind.Navigation)
+            : new WheelOption(ConvertId, "Convert ›", "Change to another format", mode, EngineKind.Navigation);
+        var list = page.ToList();
+        list.Insert(list.Count > 0 && list[^1].Id == MoreId ? list.Count - 1 : list.Count, link);
+        return list;
+    }
+
     /// <summary>Every option for a drag of <paramref name="paths"/> on the given wheel (see <see cref="Page"/> for drawing).</summary>
     public static IReadOnlyList<WheelOption> GetOptions(WheelMode mode, IReadOnlyList<string> paths, Capabilities caps)
     {
@@ -288,7 +304,7 @@ public static class OptionRegistry
         {
             var capture = CaptureOptions.Where(caps.Satisfies).ToList();
             if (caps.UpdateVersion is { } version)
-                capture.Insert(0, new WheelOption(UpdateId, "Update", $"Install Desk Wheel {version}: a few seconds, your settings are kept", WheelMode.Capture, EngineKind.Capture));
+                capture.Insert(0, new WheelOption(UpdateId, "Update", Trf($"Install Desk Wheel {version}: a few seconds, your settings are kept"), WheelMode.Capture, EngineKind.Capture));
             return capture;
         }
 

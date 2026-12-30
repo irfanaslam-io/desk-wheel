@@ -57,7 +57,7 @@ public static class SearchablePdf
         }
         catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            return JobResult.Fail($"{Path.GetFileName(input)} has a password. Unlock it first.");
+            return JobResult.Fail(Trf($"{Path.GetFileName(input)} has a password. Unlock it first."));
         }
         catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or IOException or NotSupportedException)
         {

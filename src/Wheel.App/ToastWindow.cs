@@ -27,11 +27,13 @@ internal sealed class ToastWindow : Window
         WindowStartupLocation = WindowStartupLocation.Manual;
         Width = CardWidth;
         SizeToContent = SizeToContent.Height;
-        Title = "Desk Wheel";
+        Title = Tr("Desk Wheel");
+        FlowDirection = Ui.Direction;
 
         // Error → red warning; finished work → green tick; anything else → neutral info.
-        var success = !error && (title.StartsWith("Saved") || title.StartsWith("Copied") || title.StartsWith("Done") || title.StartsWith("Renamed")
-                                 || title.StartsWith("Opened") || title.StartsWith("Recording saved") || title.StartsWith("Link copied") || title.StartsWith("QR code"));
+        var english = Lang.English(title);
+        var success = !error && (english.StartsWith("Saved") || english.StartsWith("Copied") || english.StartsWith("Done") || english.StartsWith("Renamed")
+                                 || english.StartsWith("Opened") || english.StartsWith("Recording saved") || english.StartsWith("Link copied") || english.StartsWith("QR code"));
         var (icon, tone) = error ? (IconKind.Warning, Ui.DangerColor) : success ? (IconKind.Check, Ui.SuccessColor) : (IconKind.Info, Ui.InfoColor);
         var badge = new Border
         {
@@ -39,7 +41,7 @@ internal sealed class ToastWindow : Window
             Background = new SolidColorBrush(Color.FromArgb(0x2E, tone.R, tone.G, tone.B)),
             Child = new ContentControl { Content = Ui.Icon(icon, 16, new SolidColorBrush(tone)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
-        var close = Ui.IconButton(IconKind.Close, "Dismiss", Close, 12);
+        var close = Ui.IconButton(IconKind.Close, Tr("Dismiss"), Close, 12);
         close.VerticalAlignment = VerticalAlignment.Top;
         close.Padding = new Thickness(4);
 

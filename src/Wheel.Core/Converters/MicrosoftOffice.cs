@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text;
+using Wheel.Core.Files;
 
 namespace Wheel.Core.Converters;
 
@@ -271,7 +272,7 @@ public static class MicrosoftOffice
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return JobResult.Fail($"{Name(app)} took too long with {Path.GetFileName(input)}. Is it showing a message?");
+            return JobResult.Fail(Trf($"{Name(app)} took too long with {Path.GetFileName(input)}. Is it showing a message?"));
         }
     }
 
@@ -305,9 +306,7 @@ public static class MicrosoftOffice
         }
         finally
         {
-            try { Directory.Delete(work, recursive: true); }
-            catch (IOException) { }
-            catch (UnauthorizedAccessException) { }
+            SafeFile.DeleteFolder(work);
         }
     }
 
@@ -317,11 +316,11 @@ public static class MicrosoftOffice
         var name = Path.GetFileName(input);
         var e = error.Trim();
         if (e.Contains("password", StringComparison.OrdinalIgnoreCase))
-            return $"{name} has a password. Open it in {Name(app)}, remove the password, and try again.";
+            return Trf($"{name} has a password. Open it in {Name(app)}, remove the password, and try again.");
         if (e.Contains("-1743") || e.Contains("Not authorized to send Apple events", StringComparison.OrdinalIgnoreCase))
             return $"Desk Wheel isn't allowed to use {Name(app)}. Turn it on in System Settings › Privacy & Security › Automation › Desk Wheel.";
         if (e.Contains("80080005") || e.Contains("80040154"))
-            return $"{Name(app)} couldn't be started. Open it once yourself (to finish any setup or sign-in), then try again.";
-        return $"{Name(app)} couldn't convert {name}{(e.Length > 0 ? ": " + e.Split('\n').Last(l => l.Trim().Length > 0).Trim() : ".")}";
+            return Trf($"{Name(app)} couldn't be started. Open it once yourself (to finish any setup or sign-in), then try again.");
+        return Trf($"{Name(app)} couldn't convert {name}{(e.Length > 0 ? ": " + e.Split('\n').Last(l => l.Trim().Length > 0).Trim() : ".")}");
     }
 }

@@ -12,7 +12,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Lets the Windows "Send to" shortcut use COM late binding. -->
     <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
     <Product>Desk Wheel</Product>
     <ApplicationIcon>..\..\platform\icons\AppIcon.ico</ApplicationIcon>
     <Company>irfanaslam.io</Company>
@@ -21,6 +21,12 @@
     <Copyright>Copyright (c) 2026 Muhammad Irfan Aslam · Free for individuals and small businesses · hello@irfanaslam.io</Copyright>
     <Description>Desk Wheel: Drop it. Turn it. Done.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tr("…") and Trf($"…"): the interface in the chosen language. -->
+    <Using Include="Wheel.Core.Lang" Static="true" />
+    <Using Include="Wheel.Core.Lang" Alias="Lang" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Avalonia brings SkiaSharp, which the image engine uses directly. -->

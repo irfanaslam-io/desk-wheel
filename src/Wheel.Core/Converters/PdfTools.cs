@@ -29,7 +29,7 @@ public static class PdfTools
         {
             using var doc = Open(input, null);
             if (doc.SecuritySettings.IsEncrypted)
-                return JobResult.Fail($"{Path.GetFileName(input)} already has a password. Unlock it first.");
+                return JobResult.Fail(Trf($"{Path.GetFileName(input)} already has a password. Unlock it first."));
             doc.SecuritySettings.UserPassword = password;
             doc.SecuritySettings.OwnerPassword = password;
             doc.SecurityHandler.SetEncryptionToV5();
@@ -39,11 +39,11 @@ public static class PdfTools
         }
         catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            return JobResult.Fail($"{Path.GetFileName(input)} already has a password. Unlock it first.");
+            return JobResult.Fail(Trf($"{Path.GetFileName(input)} already has a password. Unlock it first."));
         }
         catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or IOException or NotSupportedException)
         {
-            return JobResult.Fail($"Couldn't add a password to {Path.GetFileName(input)}: {ex.Message}");
+            return JobResult.Fail(Trf($"Couldn't add a password to {Path.GetFileName(input)}: {ex.Message}"));
         }
     }
 
@@ -60,11 +60,11 @@ public static class PdfTools
         }
         catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            return JobResult.Fail("The password is wrong.");
+            return JobResult.Fail(Tr("The password is wrong."));
         }
         catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or IOException or NotSupportedException)
         {
-            return JobResult.Fail($"Couldn't unlock {Path.GetFileName(input)}: {ex.Message}");
+            return JobResult.Fail(Trf($"Couldn't unlock {Path.GetFileName(input)}: {ex.Message}"));
         }
     }
 
@@ -91,18 +91,18 @@ public static class PdfTools
             if (after >= before * 0.97)
             {
                 File.Delete(output);
-                return JobResult.Fail($"{Path.GetFileName(input)} is already as small as it gets.");
+                return JobResult.Fail(Trf($"{Path.GetFileName(input)} is already as small as it gets."));
             }
             return JobResult.Ok(output);
         }
         catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            return JobResult.Fail($"{Path.GetFileName(input)} has a password. Unlock it first.");
+            return JobResult.Fail(Trf($"{Path.GetFileName(input)} has a password. Unlock it first."));
         }
         catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or IOException or NotSupportedException)
         {
             if (output is not null && File.Exists(output)) File.Delete(output);
-            return JobResult.Fail($"Couldn't compress {Path.GetFileName(input)}: {ex.Message}");
+            return JobResult.Fail(Trf($"Couldn't compress {Path.GetFileName(input)}: {ex.Message}"));
         }
     }
 
@@ -136,11 +136,11 @@ public static class PdfTools
         }
         catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            return JobResult.Fail($"{Path.GetFileName(input)} has a password. Unlock it first.");
+            return JobResult.Fail(Trf($"{Path.GetFileName(input)} has a password. Unlock it first."));
         }
         catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or IOException or NotSupportedException or ArgumentException)
         {
-            return JobResult.Fail($"Couldn't add the watermark to {Path.GetFileName(input)}: {ex.Message}");
+            return JobResult.Fail(Trf($"Couldn't add the watermark to {Path.GetFileName(input)}: {ex.Message}"));
         }
     }
 
@@ -154,13 +154,13 @@ public static class PdfTools
         {
             using var doc = Open(input, null);
             var removed = new List<string>();
-            if (doc.Info.Elements.Count > 0) { doc.Info.Elements.Clear(); removed.Add("document details"); }
+            if (doc.Info.Elements.Count > 0) { doc.Info.Elements.Clear(); removed.Add(Tr("document details")); }
             var catalog = doc.Internals.Catalog;
-            if (catalog.Elements.ContainsKey("/Metadata")) { catalog.Elements.Remove("/Metadata"); removed.Add("XMP metadata"); }
+            if (catalog.Elements.ContainsKey("/Metadata")) { catalog.Elements.Remove("/Metadata"); removed.Add(Tr("XMP metadata")); }
             if (catalog.Elements.GetDictionary("/Names") is { } names)
             {
                 if (names.Elements.ContainsKey("/JavaScript")) { names.Elements.Remove("/JavaScript"); removed.Add("scripts"); }
-                if (names.Elements.ContainsKey("/EmbeddedFiles")) { names.Elements.Remove("/EmbeddedFiles"); removed.Add("attached files"); }
+                if (names.Elements.ContainsKey("/EmbeddedFiles")) { names.Elements.Remove("/EmbeddedFiles"); removed.Add(Tr("attached files")); }
             }
             if (catalog.Elements.GetDictionary("/OpenAction") is { } open && open.Elements.GetName("/S") == "/JavaScript")
             {
@@ -179,11 +179,11 @@ public static class PdfTools
         }
         catch (PdfReaderException ex) when (ex.Message.Contains("password", StringComparison.OrdinalIgnoreCase))
         {
-            return JobResult.Fail($"{Path.GetFileName(input)} has a password. Unlock it first.");
+            return JobResult.Fail(Trf($"{Path.GetFileName(input)} has a password. Unlock it first."));
         }
         catch (Exception ex) when (ex is PdfReaderException or InvalidOperationException or IOException or NotSupportedException)
         {
-            return JobResult.Fail($"Couldn't clean {Path.GetFileName(input)}: {ex.Message}");
+            return JobResult.Fail(Trf($"Couldn't clean {Path.GetFileName(input)}: {ex.Message}"));
         }
     }
 

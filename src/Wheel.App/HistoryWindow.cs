@@ -52,11 +52,11 @@ internal sealed class HistoryWindow : Window
     private readonly IPlatform _platform;
     private readonly string _screenshotsFolder;
     private readonly StackPanel _list = new() { Spacing = 2 };
-    private readonly TextBox _search = Ui.SearchBox("Search by name, folder or action");
+    private readonly TextBox _search = Ui.SearchBox(Tr("Search by name, folder or action"));
     private TextBlock _count = new();
     private readonly TextBlock _empty = new()
     {
-        Text = "Nothing yet. Screenshots and converted files appear here.",
+        Text = Tr("Nothing yet. Screenshots and converted files appear here."),
         Foreground = Ui.Muted, Margin = new Thickness(20, 30), IsVisible = false, HorizontalAlignment = HorizontalAlignment.Center,
     };
     private readonly Dictionary<string, Bitmap?> _thumbs = new();
@@ -66,19 +66,19 @@ internal sealed class HistoryWindow : Window
     {
         _platform = platform;
         _screenshotsFolder = screenshotsFolder;
-        Ui.Window(this, "Desk Wheel History");
+        Ui.Window(this, Tr("Desk Wheel History"));
         Width = 680;
         Height = 640;
         MinWidth = 480;
         MinHeight = 320;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        var openFolder = Ui.Secondary("Screenshots folder", () =>
+        var openFolder = Ui.Secondary(Tr("Screenshots folder"), () =>
         {
             Directory.CreateDirectory(_screenshotsFolder);
             _platform.OpenFolder(_screenshotsFolder);
         }, IconKind.Folder);
-        var clear = Ui.Ghost("Clear", () => AppHistory.Store.Clear(), IconKind.Trash, "Forget the list. Your files stay where they are.");
+        var clear = Ui.Ghost(Tr("Clear"), () => AppHistory.Store.Clear(), IconKind.Trash, Tr("Forget the list. Your files stay where they are."));
         _count = Ui.Caption("", wrap: false);
 
         var header = new StackPanel
@@ -91,7 +91,7 @@ internal sealed class HistoryWindow : Window
                     Children =
                     {
                         Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { openFolder, clear } }, Dock.Right),
-                        new StackPanel { Spacing = 2, Children = { Ui.Title("History"), _count } },
+                        new StackPanel { Spacing = 2, Children = { Ui.Title(Tr("History")), _count } },
                     },
                 },
                 _search,
@@ -136,10 +136,10 @@ internal sealed class HistoryWindow : Window
             .Take(200)
             .ToList();
         _empty.IsVisible = entries.Count == 0;
-        _count.Text = entries.Count == 0 ? "Recent screenshots, conversions and edits" : $"{entries.Count} recent item{(entries.Count == 1 ? "" : "s")}";
+        _count.Text = entries.Count == 0 ? Tr("Recent screenshots, conversions and edits") : Trf($"{entries.Count} recent item{(entries.Count == 1 ? "" : "s")}");
         _empty.Text = string.IsNullOrWhiteSpace(_search.Text)
-            ? "Nothing yet. Screenshots and converted files appear here."
-            : "No matches.";
+            ? Tr("Nothing yet. Screenshots and converted files appear here.")
+            : Tr("No matches.");
 
         string? lastDay = null;
         foreach (var entry in entries)
@@ -159,9 +159,9 @@ internal sealed class HistoryWindow : Window
     private static string DayLabel(DateTimeOffset at)
     {
         var day = at.LocalDateTime.Date;
-        if (day == DateTime.Today) return "Today";
-        if (day == DateTime.Today.AddDays(-1)) return "Yesterday";
-        return day.ToString("dddd d MMMM yyyy");
+        if (day == DateTime.Today) return Tr("Today");
+        if (day == DateTime.Today.AddDays(-1)) return Tr("Yesterday");
+        return day.ToString("dddd d MMMM yyyy", Lang.DateCulture);
     }
 
     private Control Row(HistoryEntry entry)
@@ -181,9 +181,9 @@ internal sealed class HistoryWindow : Window
 
         var detail = entry.Kind switch
         {
-            "Screenshot" => $"Screenshot · {entry.At.LocalDateTime:t}",
-            _ when entry.Source is not null => $"{entry.Action ?? entry.Kind} · from {System.IO.Path.GetFileName(entry.Source)} · {entry.At.LocalDateTime:t}",
-            _ => $"{entry.Action ?? entry.Kind} · {entry.At.LocalDateTime:t}",
+            "Screenshot" => Trf($"Screenshot · {entry.At.LocalDateTime:t}"),
+            _ when entry.Source is not null => Trf($"{Tr(entry.Action ?? entry.Kind)} · from {System.IO.Path.GetFileName(entry.Source)} · {entry.At.LocalDateTime:t}"),
+            _ => $"{Tr(entry.Action ?? entry.Kind)} · {entry.At.LocalDateTime:t}",
         };
         var text = new StackPanel
         {
@@ -195,9 +195,9 @@ internal sealed class HistoryWindow : Window
             },
         };
 
-        var copy = Ui.IconButton(IconKind.Copy, "Copy (the picture, or the file's path)", () => _ = CopyAsync(entry));
-        var show = Ui.IconButton(IconKind.Folder, "Show in its folder", () => _platform.Reveal(entry.Path));
-        var open = Ui.IconButton(IconKind.Eye, "Open", () => _platform.OpenFile(entry.Path));
+        var copy = Ui.IconButton(IconKind.Copy, Tr("Copy (the picture, or the file's path)"), () => _ = CopyAsync(entry));
+        var show = Ui.IconButton(IconKind.Folder, Tr("Show in its folder"), () => _platform.Reveal(entry.Path));
+        var open = Ui.IconButton(IconKind.Eye, Tr("Open"), () => _platform.OpenFile(entry.Path));
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center, Children = { open, copy, show } };
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions($"{ThumbWidth},*,Auto") };
@@ -237,7 +237,7 @@ internal sealed class HistoryWindow : Window
             {
                 await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException)
+            catch (Exception ex) // Windows reports drag problems as COM errors
             {
                 Log.Write(ex);
             }
@@ -283,9 +283,9 @@ internal sealed class HistoryWindow : Window
 
     private static string Badge(string path)
     {
-        if (Directory.Exists(path)) return "FOLDER";
+        if (Directory.Exists(path)) return Tr("FOLDER");
         var ext = System.IO.Path.GetExtension(path).TrimStart('.').ToUpperInvariant();
-        return ext.Length is > 0 and <= 5 ? ext : "FILE";
+        return ext.Length is > 0 and <= 5 ? ext : Tr("FILE");
     }
 
     private Bitmap? Thumbnail(string path)

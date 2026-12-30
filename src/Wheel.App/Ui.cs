@@ -262,7 +262,15 @@ internal static class Ui
         window.Background = Canvas;
         window.Foreground = Text;
         window.FontSize = BodySize;
+        // Forms and lists read right to left in Arabic and Urdu; pictures, timelines and drawing areas stay as they are.
+        if (window is SettingsWindow or PromptWindow or ConsentWindow or RenameWindow or HistoryWindow or ArchiveWindow
+            or DefaultAppsWindow or PackDownloadWindow or PlayerDownloadWindow) window.FlowDirection = Direction;
     }
+
+    public static FlowDirection Direction => Lang.RightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+
+    /// <summary>A file path for display: the mark keeps its leading "/" on the left in a right-to-left window.</summary>
+    public static string Path(string path) => Lang.RightToLeft ? "\u200E" + path : path;
 
     // ---------- text ----------
 
@@ -359,6 +367,7 @@ internal static class Ui
         var path = new Avalonia.Controls.Shapes.Path
         {
             Data = Geometry.Parse(data),
+            FlowDirection = FlowDirection.LeftToRight, // never mirrored
             StrokeThickness = 1.8, StrokeLineCap = PenLineCap.Round, StrokeJoin = PenLineJoin.Round,
         };
         if (brush is not null)

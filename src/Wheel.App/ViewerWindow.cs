@@ -55,15 +55,15 @@ internal sealed class ViewerWindow : Window
         _removeBackground = removeBackground;
         _pictures = pictures.ToList();
         _index = Math.Clamp(start, 0, Math.Max(0, _pictures.Count - 1));
-        Ui.Window(this, "Desk Wheel");
+        Ui.Window(this, Tr("Desk Wheel"));
         Width = 1100;
         Height = 760;
         MinWidth = 420;
         MinHeight = 300;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        _prev = SideButton(IconKind.Back, "Previous picture (←)", () => Go(-1));
-        _next = SideButton(IconKind.Forward, "Next picture (→)", () => Go(1));
+        _prev = SideButton(IconKind.Back, Tr("Previous picture (←)"), () => Go(-1));
+        _next = SideButton(IconKind.Forward, Tr("Next picture (→)"), () => Go(1));
         _stage.Children.Add(_image);
         var overlay = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
         _prev.Margin = new Thickness(14, 0);
@@ -77,16 +77,16 @@ internal sealed class ViewerWindow : Window
         stageArea.Children.Add(overlay);
 
         var tools = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
-        tools.Children.Add(Ui.IconButton(IconKind.ZoomOut, "Zoom out (−)", () => ZoomBy(1 / 1.25)));
+        tools.Children.Add(Ui.IconButton(IconKind.ZoomOut, Tr("Zoom out (−)"), () => ZoomBy(1 / 1.25)));
         tools.Children.Add(_zoomText);
-        tools.Children.Add(Ui.IconButton(IconKind.ZoomIn, "Zoom in (+)", () => ZoomBy(1.25)));
-        tools.Children.Add(Ui.IconButton(IconKind.Image, "Fit to window (0) · actual size (1)", ToggleFit));
-        tools.Children.Add(Ui.IconButton(IconKind.Edit, "Edit and mark up (E)", () => _ = EditCurrent()));
+        tools.Children.Add(Ui.IconButton(IconKind.ZoomIn, Tr("Zoom in (+)"), () => ZoomBy(1.25)));
+        tools.Children.Add(Ui.IconButton(IconKind.Image, Tr("Fit to window (0) · actual size (1)"), ToggleFit));
+        tools.Children.Add(Ui.IconButton(IconKind.Edit, Tr("Edit and mark up (E)"), () => _ = EditCurrent()));
         if (removeBackground is not null)
-            tools.Children.Add(Ui.IconButton(IconKind.Sparkle, "Remove background (B): saves a transparent PNG beside it", RemoveBackground));
-        tools.Children.Add(Ui.IconButton(IconKind.Copy, "Copy the picture (Ctrl+C)", () => _ = CopyCurrent()));
-        tools.Children.Add(Ui.IconButton(IconKind.Folder, $"Show in {platform.FileManagerName}", () => { if (Current is { } p) _platform.Reveal(p); }));
-        tools.Children.Add(Ui.IconButton(IconKind.Expand, "Full screen (F11)", ToggleFullScreen));
+            tools.Children.Add(Ui.IconButton(IconKind.Sparkle, Tr("Remove background (B): saves a transparent PNG beside it"), RemoveBackground));
+        tools.Children.Add(Ui.IconButton(IconKind.Copy, Tr("Copy the picture (Ctrl+C)"), () => _ = CopyCurrent()));
+        tools.Children.Add(Ui.IconButton(IconKind.Folder, Trf($"Show in {platform.FileManagerName}"), () => { if (Current is { } p) _platform.Reveal(p); }));
+        tools.Children.Add(Ui.IconButton(IconKind.Expand, Tr("Full screen (F11)"), ToggleFullScreen));
         foreach (var b in tools.Children.OfType<Button>()) b.Focusable = false; // keys stay with the viewer
 
         var title = new StackPanel { Spacing = 1, VerticalAlignment = VerticalAlignment.Center };
@@ -160,15 +160,15 @@ internal sealed class ViewerWindow : Window
         _prev.IsVisible = _next.IsVisible = _pictures.Count > 1;
         if (Current is not { } path)
         {
-            _name.Text = "No pictures";
+            _name.Text = Tr("No pictures");
             _info.Text = "";
-            _message.Text = "There are no pictures here.";
+            _message.Text = Tr("There are no pictures here.");
             _image.Source = null;
             return;
         }
         _name.Text = Path.GetFileName(path);
-        Title = $"{Path.GetFileName(path)} · Desk Wheel";
-        _info.Text = $"{_index + 1} of {_pictures.Count} · loading…";
+        Title = Trf($"{Path.GetFileName(path)} · Desk Wheel");
+        _info.Text = Trf($"{_index + 1} of {_pictures.Count} · loading…");
         _message.Text = "";
 
         var bitmap = await Load(path);
@@ -177,8 +177,8 @@ internal sealed class ViewerWindow : Window
         {
             _image.Source = null;
             _shown = null;
-            _message.Text = $"Can't show {Path.GetFileName(path)}.\nIt may be damaged, or in a format this computer can't read.";
-            _info.Text = $"{_index + 1} of {_pictures.Count}";
+            _message.Text = Trf($"Can't show {Path.GetFileName(path)}.\nIt may be damaged, or in a format this computer can't read.");
+            _info.Text = Trf($"{_index + 1} of {_pictures.Count}");
             return;
         }
         _shown = bitmap;
@@ -188,7 +188,7 @@ internal sealed class ViewerWindow : Window
         Layout();
         long size = 0;
         try { size = new FileInfo(path).Length; } catch (IOException) { }
-        _info.Text = $"{_index + 1} of {_pictures.Count} · {bitmap.PixelSize.Width} × {bitmap.PixelSize.Height} · {Size(size)}";
+        _info.Text = Trf($"{_index + 1} of {_pictures.Count} · {bitmap.PixelSize.Width} × {bitmap.PixelSize.Height} · {Size(size)}");
 
         // Have the neighbours ready, and forget pictures far away.
         var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { path };
@@ -320,7 +320,7 @@ internal sealed class ViewerWindow : Window
         try
         {
             await _platform.CopyImageAsync(p);
-            _info.Text = $"{_index + 1} of {_pictures.Count} · copied";
+            _info.Text = Trf($"{_index + 1} of {_pictures.Count} · copied");
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)
         {
@@ -362,5 +362,5 @@ internal sealed class ViewerWindow : Window
     }
 
     private static string Size(long bytes) =>
-        bytes < 1024 * 1024 ? $"{bytes / 1024.0:0} KB" : $"{bytes / 1024.0 / 1024:0.#} MB";
+        bytes < 1024 * 1024 ? Trf($"{bytes / 1024.0:0} KB") : Trf($"{bytes / 1024.0 / 1024:0.#} MB");
 }

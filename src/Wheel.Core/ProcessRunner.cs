@@ -30,7 +30,7 @@ public static class ProcessRunner
         foreach (var arg in args)
             psi.ArgumentList.Add(arg);
 
-        using var p = Process.Start(psi) ?? throw new IOException($"Couldn't start {Path.GetFileName(exe)}.");
+        using var p = Process.Start(psi) ?? throw new IOException(Trf($"Couldn't start {Path.GetFileName(exe)}."));
         var stderr = p.StandardError.ReadToEndAsync(ct);
         var stdout = p.StandardOutput.ReadToEndAsync(ct);
 
@@ -40,7 +40,8 @@ public static class ProcessRunner
         }
         catch (OperationCanceledException)
         {
-            try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+            try { p.Kill(entireProcessTree: true); }
+            catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or AggregateException) { } // already gone
             throw;
         }
 

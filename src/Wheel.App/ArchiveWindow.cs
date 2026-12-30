@@ -14,6 +14,7 @@ using Wheel.App.Platform;
 using Wheel.Core;
 using Wheel.Core.Converters;
 using Wheel.Core.Disk;
+using Wheel.Core.Files;
 
 namespace Wheel.App;
 
@@ -53,11 +54,11 @@ internal sealed class ArchiveWindow : Window
         MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        var up = Ui.IconButton(IconKind.Back, "Up a folder (Backspace)", GoUp);
-        var extractAll = Ui.Primary("Extract all", () => _ = ExtractAllAsync(), IconKind.Save, "Into a new folder next to the archive");
-        _extractSelected = Ui.Secondary("Extract selected", () => _ = ExtractSelectedAsync(null), IconKind.Save, "Into a folder next to the archive, keeping their folders");
-        var extractTo = Ui.Ghost("Extract to…", () => _ = PickAndExtractAsync(), IconKind.Folder, "Choose where");
-        var show = Ui.IconButton(IconKind.Eye, OperatingSystem.IsMacOS() ? "Show in Finder" : "Show in File Explorer", () => _platform.Reveal(_archive));
+        var up = Ui.IconButton(IconKind.Back, Tr("Up a folder (Backspace)"), GoUp);
+        var extractAll = Ui.Primary(Tr("Extract all"), () => _ = ExtractAllAsync(), IconKind.Save, Tr("Into a new folder next to the archive"));
+        _extractSelected = Ui.Secondary(Tr("Extract selected"), () => _ = ExtractSelectedAsync(null), IconKind.Save, Tr("Into a folder next to the archive, keeping their folders"));
+        var extractTo = Ui.Ghost(Tr("Extract to…"), () => _ = PickAndExtractAsync(), IconKind.Folder, Tr("Choose where"));
+        var show = Ui.IconButton(IconKind.Eye, OperatingSystem.IsMacOS() ? Tr("Show in Finder") : Tr("Show in File Explorer"), () => _platform.Reveal(_archive));
 
         var top = new DockPanel { Margin = new Thickness(16, 12, 16, 4) };
         top.Children.Add(Docked(new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { extractTo, _extractSelected, extractAll, show } }, Dock.Right));
@@ -71,9 +72,9 @@ internal sealed class ArchiveWindow : Window
         _summary.Margin = new Thickness(20, 0, 20, 8);
 
         var header = new Grid { ColumnDefinitions = new ColumnDefinitions("28,*,100,150"), Margin = new Thickness(14, 4) };
-        Cell(header, Ui.Label("NAME"), 1);
-        Cell(header, Right(Ui.Label("SIZE")), 2);
-        Cell(header, Ui.Label("MODIFIED"), 3, new Thickness(16, 0, 0, 0));
+        Cell(header, Ui.Label(Tr("NAME")), 1);
+        Cell(header, Right(Ui.Label(Tr("SIZE"))), 2);
+        Cell(header, Ui.Label(Tr("MODIFIED")), 3, new Thickness(16, 0, 0, 0));
 
         var bottom = new Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(16, 8), Child = _status };
         var root = new DockPanel();
@@ -90,7 +91,7 @@ internal sealed class ArchiveWindow : Window
         Opened += (_, _) => _ = LoadAsync();
         Closed += (_, _) =>
         {
-            if (_tempFolder is not null) try { Directory.Delete(_tempFolder, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            if (_tempFolder is not null) SafeFile.DeleteFolder(_tempFolder);
         };
     }
 
@@ -98,34 +99,32 @@ internal sealed class ArchiveWindow : Window
 
     private async Task LoadAsync()
     {
-        _status.Text = "Reading…";
+        _status.Text = Tr("Reading…");
         try
         {
             _items = await Task.Run(() => ArchiveConverter.List(_archive, _password));
         }
         catch (ArchivePasswordException ex)
         {
-            if (await AskPasswordAsync(ex.Wrong ? "That password isn't right. Try again." : ex.Message)) await LoadAsync();
+            if (await AskPasswordAsync(ex.Wrong ? Tr("That password isn't right. Try again.") : ex.Message)) await LoadAsync();
             else Close();
             return;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or SharpCompress.Common.SharpCompressException or UnauthorizedAccessException or NotSupportedException)
         {
             Log.Write(ex);
-            _status.Text = $"Couldn't read {Path.GetFileName(_archive)}: {ex.Message}";
+            _status.Text = Trf($"Couldn't read {Path.GetFileName(_archive)}: {ex.Message}");
             return;
         }
         var total = _items.Where(i => i.Size > 0).Sum(i => i.Size);
-        _summary.Text = $"{_items.Count:N0} file{(_items.Count == 1 ? "" : "s")}" + (total > 0 ? $" · {DiskScanner.FormatSize(total)} when extracted" : "")
-                        + $" · {DiskScanner.FormatSize(new FileInfo(_archive).Length)} archive"
-                        + (_items.Any(i => i.Encrypted) ? " · password protected" : "");
-        _status.Text = "Double-click to open · drag files out to copy them anywhere";
+        _summary.Text = Trf($"{_items.Count:N0} file{(_items.Count == 1 ? "" : "s")}{(total > 0 ? Trf($" · {DiskScanner.FormatSize(total)} when extracted") : "")} · {DiskScanner.FormatSize(new FileInfo(_archive).Length)} archive{(_items.Any(i => i.Encrypted) ? Tr(" · password protected") : "")}");
+        _status.Text = Tr("Double-click to open · drag files out to copy them anywhere");
         Show("");
     }
 
     private async Task<bool> AskPasswordAsync(string message)
     {
-        var typed = await PromptWindow.AskAsync("Password", message, password: true);
+        var typed = await PromptWindow.AskAsync(Tr("Password"), message, password: true);
         if (string.IsNullOrEmpty(typed)) return false;
         _password = typed;
         return true;
@@ -157,7 +156,7 @@ internal sealed class ArchiveWindow : Window
             _rows.Children.Add(Row(e));
         if (entries.Count == 0)
         {
-            var empty = Ui.Caption("Nothing here.", wrap: false);
+            var empty = Ui.Caption(Tr("Nothing here."), wrap: false);
             empty.Margin = new Thickness(20);
             _rows.Children.Add(empty);
         }
@@ -196,7 +195,7 @@ internal sealed class ArchiveWindow : Window
         Cell(grid, Ui.Icon(e.IsFolder ? IconKind.Folder : IconKind.File, 16, e.IsFolder ? Ui.Info : Ui.Muted), 0);
         Cell(grid, new TextBlock { Text = e.Name, Foreground = Ui.Text, TextTrimming = TextTrimming.CharacterEllipsis }, 1);
         Cell(grid, Right(new TextBlock { Text = e.Size < 0 ? "" : DiskScanner.FormatSize(e.Size), Foreground = Ui.Text }), 2);
-        Cell(grid, new TextBlock { Text = e.IsFolder ? $"{e.Files:N0} file{(e.Files == 1 ? "" : "s")}" : e.Modified?.ToString("d MMM yyyy, HH:mm") ?? "", Foreground = Ui.Muted, FontSize = Ui.CaptionSize }, 3, new Thickness(16, 0, 0, 0));
+        Cell(grid, new TextBlock { Text = e.IsFolder ? Trf($"{e.Files:N0} file{(e.Files == 1 ? "" : "s")}") : e.Modified?.ToString("d MMM yyyy, HH:mm", Lang.DateCulture) ?? "", Foreground = Ui.Muted, FontSize = Ui.CaptionSize }, 3, new Thickness(16, 0, 0, 0));
         var row = new Border { Child = grid, Padding = new Thickness(8, 5), Margin = new Thickness(6, 0), CornerRadius = new CornerRadius(6), Background = Brushes.Transparent };
         ToolTip.SetTip(row, e.Path);
         _rowFor[e] = row;
@@ -242,16 +241,16 @@ internal sealed class ArchiveWindow : Window
     {
         foreach (var (e, row) in _rowFor) Paint(row, e);
         _extractSelected.IsEnabled = _selection.Count > 0;
-        _extractSelected.Content = _selection.Count > 1 ? $"Extract {_selection.Count} selected" : "Extract selected";
+        _extractSelected.Content = _selection.Count > 1 ? Trf($"Extract {_selection.Count} selected") : Tr("Extract selected");
     }
 
     private void ShowMenu(Control target)
     {
         var items = new List<MenuItem>();
         void Item(string header, Action run) { var m = new MenuItem { Header = header }; m.Click += (_, _) => run(); items.Add(m); }
-        if (_selection is [{ } one]) Item(one.IsFolder ? "Open folder" : "Open", () => Open(one));
-        Item("Extract here (next to the archive)", () => _ = ExtractSelectedAsync(null));
-        Item("Extract to…", () => _ = PickAndExtractAsync());
+        if (_selection is [{ } one]) Item(one.IsFolder ? Tr("Open folder") : Tr("Open"), () => Open(one));
+        Item(Tr("Extract here (next to the archive)"), () => _ = ExtractSelectedAsync(null));
+        Item(Tr("Extract to…"), () => _ = PickAndExtractAsync());
         new ContextMenu { ItemsSource = items, Placement = PlacementMode.Pointer }.Open(target);
     }
 
@@ -274,7 +273,7 @@ internal sealed class ArchiveWindow : Window
     {
         _tempFolder ??= Path.Combine(Path.GetTempPath(), "wheel-archive-" + Guid.NewGuid().ToString("N"));
         var folder = Path.Combine(_tempFolder, Guid.NewGuid().ToString("N")[..8]);
-        var written = await RunAsync(entries, folder, "Opening…");
+        var written = await RunAsync(entries, folder, Tr("Opening…"));
         if (written is null) return null;
         // The items as chosen (a folder as one item), for opening or dragging: each lands as folder/its name.
         return entries.Select(e => Path.Combine(folder, e.Name)).Where(p => File.Exists(p) || Directory.Exists(p)).ToList();
@@ -282,23 +281,23 @@ internal sealed class ArchiveWindow : Window
 
     private async Task ExtractAllAsync()
     {
-        _status.Text = "Extracting…";
+        _status.Text = Tr("Extracting…");
         try
         {
             var folder = await Task.Run(() => ArchiveConverter.Extract(_archive, _password));
             AppHistory.Record("Converted", folder, _archive, "Extracted");
-            _status.Text = $"Extracted to {Path.GetFileName(folder)}";
+            _status.Text = Trf($"Extracted to {Path.GetFileName(folder)}");
             _platform.Reveal(folder);
         }
         catch (ArchivePasswordException ex)
         {
-            if (await AskPasswordAsync(ex.Wrong ? "That password isn't right. Try again." : ex.Message)) await ExtractAllAsync();
-            else _status.Text = "Not extracted: it needs the password.";
+            if (await AskPasswordAsync(ex.Wrong ? Tr("That password isn't right. Try again.") : ex.Message)) await ExtractAllAsync();
+            else _status.Text = Tr("Not extracted: it needs the password.");
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or SharpCompress.Common.SharpCompressException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            _status.Text = "Couldn't extract: " + ex.Message;
+            _status.Text = Trf($"Couldn't extract: {ex.Message}");
         }
     }
 
@@ -307,15 +306,15 @@ internal sealed class ArchiveWindow : Window
     {
         if (_selection.Count == 0) return;
         target ??= OutputPaths.FolderBeside(_archive);
-        var written = await RunAsync(_selection.ToList(), target, "Extracting…");
+        var written = await RunAsync(_selection.ToList(), target, Tr("Extracting…"));
         if (written is null) return;
-        _status.Text = $"Extracted {written.Count:N0} file{(written.Count == 1 ? "" : "s")} to {target}";
+        _status.Text = Trf($"Extracted {written.Count:N0} file{(written.Count == 1 ? "" : "s")} to {target}");
         _platform.Reveal(written.FirstOrDefault() ?? target);
     }
 
     private async Task PickAndExtractAsync()
     {
-        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Extract to", AllowMultiple = false });
+        var picked = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = Tr("Extract to"), AllowMultiple = false });
         if (picked.Count == 0 || picked[0].TryGetLocalPath() is not { } folder) return;
         if (_selection.Count == 0) _selection.AddRange(_rowFor.Keys); // nothing chosen: everything shown
         await ExtractSelectedAsync(folder);
@@ -324,11 +323,11 @@ internal sealed class ArchiveWindow : Window
     private async Task<IReadOnlyList<string>?> RunAsync(IReadOnlyList<Entry> entries, string folder, string doing)
     {
         _status.Text = doing;
+        // Folders keep their place: extracting "a/b" from inside folder "a" makes "b" in the target.
+        var temp = _folder.Length == 0 ? folder : Path.Combine(Path.GetTempPath(), "wheel-x-" + Guid.NewGuid().ToString("N"));
         try
         {
             var paths = entries.Select(e => e.Path).ToList();
-            // Folders keep their place: extracting "a/b" from inside folder "a" makes "b" in the target.
-            var temp = _folder.Length == 0 ? folder : Path.Combine(Path.GetTempPath(), "wheel-x-" + Guid.NewGuid().ToString("N"));
             var written = await Task.Run(() => ArchiveConverter.ExtractSome(_archive, paths, temp, _password));
             if (_folder.Length > 0)
             {
@@ -343,7 +342,6 @@ internal sealed class ArchiveWindow : Window
                     File.Move(file, target);
                     moved.Add(target);
                 }
-                try { Directory.Delete(temp, recursive: true); } catch (IOException) { }
                 written = moved;
             }
             _status.Text = "";
@@ -351,15 +349,19 @@ internal sealed class ArchiveWindow : Window
         }
         catch (ArchivePasswordException ex)
         {
-            if (await AskPasswordAsync(ex.Wrong ? "That password isn't right. Try again." : ex.Message)) return await RunAsync(entries, folder, doing);
-            _status.Text = "It needs the password.";
+            if (await AskPasswordAsync(ex.Wrong ? Tr("That password isn't right. Try again.") : ex.Message)) return await RunAsync(entries, folder, doing);
+            _status.Text = Tr("It needs the password.");
             return null;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or SharpCompress.Common.SharpCompressException or UnauthorizedAccessException)
         {
             Log.Write(ex);
-            _status.Text = "Couldn't extract: " + ex.Message;
+            _status.Text = Trf($"Couldn't extract: {ex.Message}");
             return null;
+        }
+        finally
+        {
+            if (temp != folder) SafeFile.DeleteFolder(temp); // also after a wrong password or a full disk
         }
     }
 
@@ -369,7 +371,7 @@ internal sealed class ArchiveWindow : Window
         var size = _selection.Sum(s => Math.Max(0, s.Size));
         if (size > MaxDragOut)
         {
-            _status.Text = $"Too big to drag ({DiskScanner.FormatSize(size)}): use Extract to… instead.";
+            _status.Text = Trf($"Too big to drag ({DiskScanner.FormatSize(size)}): use Extract to… instead.");
             return;
         }
         var files = await ExtractToTempAsync(_selection.ToList());
@@ -384,7 +386,7 @@ internal sealed class ArchiveWindow : Window
         var data = new DataObject();
         data.Set(DataFormats.Files, items);
         try { await DragDrop.DoDragDrop(e, data, DragDropEffects.Copy); }
-        catch (Exception ex) when (ex is InvalidOperationException or NotSupportedException) { Log.Write(ex); }
+        catch (Exception ex) { Log.Write(ex); } // Windows reports drag problems as COM errors
     }
 
     private void OnKey(object? sender, KeyEventArgs e)
