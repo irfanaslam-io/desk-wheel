@@ -18,6 +18,13 @@ public enum EditTool
     Line,
     /// <summary>An oval inside the dragged box.</summary>
     Ellipse,
+    Select,
+    Erase,
+    SoftBlur,
+    Image,
+    Callout,
+    Brush,
+    Eyedropper,
 }
 
 /// <summary>A rectangle in image pixels with positive size.</summary>
@@ -48,6 +55,23 @@ public readonly record struct PixelRect(double X, double Y, double Width, double
 public sealed record Annotation(EditTool Tool, double X1, double Y1, double X2, double Y2, uint ColorArgb, string? Text = null, int Number = 0,
                                 double Size = 0, IReadOnlyList<double>? Points = null)
 {
+    public string Id { get; init; } = Guid.NewGuid().ToString("N");
+    public string? GroupId { get; init; }
+    public bool Locked { get; init; }
+    public bool Hidden { get; init; }
+    public double Opacity { get; init; } = 1;
+    public uint? FillArgb { get; init; }
+    public bool Outline { get; init; } = true;
+    public bool Dashed { get; init; }
+    public string ArrowStyle { get; init; } = "end";
+    public double FontSize { get; init; }
+    public string FontFamily { get; init; } = "sans-serif";
+    public bool Bold { get; init; } = true;
+    public string Alignment { get; init; } = "left";
+    public uint? TextBackground { get; init; }
+    public double Strength { get; init; } = 12;
+    public string? ImageData { get; init; }
+    public IReadOnlyList<double>? Pressures { get; init; }
     public PixelRect Bounds => PixelRect.FromCorners(X1, Y1, X2, Y2);
 
     /// <summary>A freehand mark from its points (bounds included, so it crops and clamps like the rest).</summary>
@@ -63,12 +87,21 @@ public sealed record Annotation(EditTool Tool, double X1, double Y1, double X2, 
 /// <summary>Everything that makes up an edit: the marks in drawing order, an optional crop, and an optional frame.</summary>
 public sealed record EditState(IReadOnlyList<Annotation> Annotations, PixelRect? Crop, FrameStyle? Frame = null)
 {
+    public ImageAdjustments Adjustments { get; init; } = new();
+    public double Rotation { get; init; }
+    public bool FlipX { get; init; }
+    public bool FlipY { get; init; }
+    public int? OutputWidth { get; init; }
+    public int? OutputHeight { get; init; }
+    public string? BaseImage { get; init; }
     public static readonly EditState Empty = new(Array.Empty<Annotation>(), null);
 
     public EditState With(Annotation annotation) => this with { Annotations = [.. Annotations, annotation] };
+    public EditState Update(Annotation annotation) => this with { Annotations = Annotations.Select(a => a.Id == annotation.Id ? annotation : a).ToArray() };
+    public EditState Remove(IReadOnlySet<string> ids) => this with { Annotations = Annotations.Where(a => !ids.Contains(a.Id) || a.Locked).ToArray() };
 
     /// <summary>The number the next step marker gets (1, 2, 3…).</summary>
-    public int NextStepNumber => Annotations.Count(a => a.Tool == EditTool.Step) + 1;
+    public int NextStepNumber => Annotations.Where(a => a.Tool == EditTool.Step).Select(a => a.Number).DefaultIfEmpty().Max() + 1;
 }
 
 /// <summary>Undo / redo over immutable states. Any new edit clears the redo list.</summary>
@@ -87,6 +120,8 @@ public sealed class EditHistory
         _redo.Clear();
         Current = next;
     }
+
+    public void Reset(EditState state) { Current = state; _undo.Clear(); _redo.Clear(); }
 
     public bool Undo()
     {
@@ -142,10 +177,20 @@ public static class EditGeometry
 }
 
 /// <summary>A "Beautify" background: a diagonal gradient behind the image.</summary>
-public sealed record FrameStyle(string Name, uint FromArgb, uint ToArgb);
+public sealed record FrameStyle(string Name, uint FromArgb, uint ToArgb)
+{
+    public double? Padding { get; init; }
+    public double? Radius { get; init; }
+    public double? Shadow { get; init; }
+    public double? AspectRatio { get; init; }
+}
 
 /// <summary>Where the image sits inside a frame, in pixels of the final picture.</summary>
-public readonly record struct FrameLayout(double Width, double Height, double Padding, double Radius, double Shadow);
+public readonly record struct FrameLayout(double Width, double Height, double Padding, double Radius, double Shadow)
+{
+    public double ContentX { get; init; }
+    public double ContentY { get; init; }
+}
 
 /// <summary>Beautify: puts a screenshot on a background with padding, rounded corners and a soft shadow.</summary>
 public static class Frames
@@ -172,11 +217,14 @@ public static class Frames
     /// Padding is 7% of the longer side (40–200 px), corners 1.2% of the shorter side (8–28 px),
     /// so a small snippet and a full-screen capture both look balanced.
     /// </summary>
-    public static FrameLayout Layout(double contentWidth, double contentHeight)
+    public static FrameLayout Layout(double contentWidth, double contentHeight, FrameStyle? style = null)
     {
-        var padding = Math.Round(Math.Clamp(Math.Max(contentWidth, contentHeight) * 0.07, 40, 200));
-        var radius = Math.Round(Math.Clamp(Math.Min(contentWidth, contentHeight) * 0.012, 8, 28));
-        var shadow = Math.Round(padding * 0.35);
-        return new FrameLayout(contentWidth + padding * 2, contentHeight + padding * 2, padding, radius, shadow);
+        var padding = style?.Padding ?? Math.Round(Math.Clamp(Math.Max(contentWidth, contentHeight) * 0.07, 40, 200));
+        var radius = style?.Radius ?? Math.Round(Math.Clamp(Math.Min(contentWidth, contentHeight) * 0.012, 8, 28));
+        var shadow = style?.Shadow ?? Math.Round(padding * 0.35);
+        double width = contentWidth + padding * 2, height = contentHeight + padding * 2;
+        if (style?.AspectRatio is > 0 and var ratio) { if (width / height < ratio) width = height * ratio; else height = width / ratio; }
+        return new FrameLayout(Math.Ceiling(width), Math.Ceiling(height), padding, radius, shadow)
+        { ContentX = (Math.Ceiling(width) - contentWidth) / 2, ContentY = (Math.Ceiling(height) - contentHeight) / 2 };
     }
 }

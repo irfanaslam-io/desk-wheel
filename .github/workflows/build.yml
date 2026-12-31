@@ -32,6 +32,8 @@ jobs:
         run: python3 scripts/file-associations.py --check
       - name: Core tests
         run: dotnet run --project tests/Wheel.Core.Tests -c Release
+      - name: Editor rendering and interaction tests (offscreen)
+        run: dotnet run --project tests/Wheel.Editor.Tests -c Release
 
   mac:
     # Public repo: macOS runners are free, so the Mac app builds on every push like Windows.

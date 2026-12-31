@@ -40,7 +40,7 @@ Drag a file onto the orange button at the edge of your screen and drop it on wha
 - **Opens your files:** pictures in the viewer, videos and music in the player, PDFs in a PDF viewer with find and thumbnails, ZIP / RAR / 7z in an archive window. Drop a file and **View**, **Play** or **Open** comes first; double-click files once Desk Wheel is your default app (it can set that up for you).
 - **Convert by dropping:** images (PNG, JPG, WebP, AVIF, HEIC, ICO, TIFF, GIF), video and audio (MP4, WebM, GIF, MP3, M4A, WAV, FLAC), PDF pages to images or text, Word, Excel and PowerPoint to PDF, archives and subtitles.
 - **Screenshots with mark-up:** area, window or full screen, then pen, arrows, boxes, highlights, text, numbered steps, blur and redact, right where you captured. Copy, save, pin it on screen or open it in the editor.
-- **Editor with Beautify:** crop and annotate any image, and put screenshots on a colourful background, ready for posts and slides.
+- **Image editor:** pencil and soft brush, shapes, editable text and callouts, selection and layers, zoom/pan, crop/resize/rotate, color adjustments and configurable Beautify backgrounds. Add image overlays and watermarks; save editable projects, recover work, apply presets in batches, or export PNG/JPEG/WebP copies.
 - **Text from anything on screen (OCR):** drag over a video, an image or a locked PDF and its text is copied, in English and Arabic.
 - **Clipboard history:** everything you copied, searchable, with pins. Copies that password managers mark as private are never kept.
 - **Screen tools:** record part of the screen as MP4, pick any colour, read QR codes and barcodes, and make QR codes.

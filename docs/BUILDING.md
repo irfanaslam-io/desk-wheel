@@ -67,6 +67,7 @@ tests/Wheel.Core.Tests  dependency-free test runner (dotnet run)
   - PDF page numbers, merge/split/rotate, passwords and compression on real PDFs; QR codes made and read back (English and Arabic).
   - The FFmpeg build script, run end to end (on Linux, which shares everything except Apple's encoders).
   - Clipboard history storage, bulk rename (including undo and case-only renames), watched-folder rules, paging and pins.
+- **Image editor:** `dotnet run --project tests/Wheel.Editor.Tests -c Release` runs document/transform, pixel rendering, export, project/recovery, preset and Avalonia Headless interaction checks. Offscreen rendering and simulated pointers do not replace the native Windows/macOS checklist.
 - **App:** compiles with no warnings (on Linux, against the real Avalonia packages). The clipboard and rename windows were rendered off-screen and checked. Mac- and Windows-only parts (clipboard access, hotkeys, the Vision helper, recording) need a run on each system.
 
 ## Test checklist

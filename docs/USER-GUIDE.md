@@ -192,27 +192,51 @@ Select a `.json` file (also `.jsonc`, `.geojson` and `.har`) and open the **Conv
 
 ## Editing screenshots
 
-Click **Edit** on the screenshot card, or choose **Edit** on the Tools wheel for any image.
+Click **Edit** on the screenshot card, or choose **Edit** on the Tools wheel for any image. The editor has a drawing toolbar, a properties panel with Tool / Image / Beautify / Objects tabs, and independent zoom controls. **Properties** hides or shows the panel on smaller screens.
 
 | Tool | Key | What it does |
 | --- | --- | --- |
+| Select | V | Click or drag around marks; Shift adds to the selection. Drag to move; use the corner handles to resize. Double-click text to edit it |
+| Pencil | P | Smooth freehand drawing, with configurable thickness and opacity |
+| Brush | J | Soft brush; optional stylus pressure changes stroke thickness |
+| Line | L | Straight line; hold Shift for 45° steps |
 | Arrow | A | Drag from tail to tip |
 | Box | R | Outline an area |
+| Ellipse | O | Oval; hold Shift for a circle. Shift also makes boxes square |
 | Highlight | H | See-through colour over an area |
-| Text | T | Click, type, press Enter |
+| Text | T | Click, type multiple lines, press Ctrl/⌘Enter to apply |
 | Steps | N | Click to drop numbered markers 1, 2, 3… |
-| Blur | B | Pixelates an area so it can't be read |
+| Callout | U | Draw a text bubble; edit its text, fill and outline in Tool properties |
+| Blur | B | Pixelates the selected area |
+| Soft blur | K | Adjustable soft blur inside the dragged area |
 | Redact | X | Solid black box burned into the pixels: the content is gone, not just covered |
+| Eraser | E | Click to delete an annotation. Turn on **Erase image pixels** to paint a reversible transparency mask instead |
 | Crop | C | Drag the area to keep |
+| Eyedropper | I | Pick a color from the rendered image |
 
-- Five colours.
+- Choose palette or recent colors, enter a HEX value, or adjust RGB. Tool properties include thickness, opacity, shape fill/outline, dashes and arrowheads as appropriate.
+- Text supports multiple lines, font family and size, bold, alignment and a background. Use **Ctrl+Enter** (⌘Enter on Mac) to apply canvas text, or **Apply text** in the properties panel.
+- **Objects** lists every mark and image overlay. Select several, group/ungroup, align or distribute them, change their order, or hide/lock individual objects. Delete removes the selection; Ctrl/⌘D duplicates it; arrow keys nudge it (Shift moves 10 px).
+- Scroll to zoom around the pointer. Use Fit, 100%, the zoom slider or the numeric zoom field. Hold Space and drag, or use the middle mouse button, to pan. Zoom and pan never change the exported pixel dimensions. Snap, rulers and a high-zoom pixel grid are available in the status bar.
 - **Undo/Redo:** ⌘Z / ⇧⌘Z (Ctrl on Windows).
 - **Copy** puts the result on the clipboard.
-- **Save** writes `name (edited).png` and never touches the original. **Done** saves and closes.
+- **Export** offers PNG, JPEG or WebP, dimensions, quality, a preview and encoded file size. JPEG flattens transparency onto white. Existing files are not overwritten. **Done** exports and closes; closing with changes offers Save / Discard / Cancel.
+
+### Image controls, projects and presets
+
+**Image** includes width/height and percentage resizing, aspect lock, rotate/straighten, horizontal/vertical flip, brightness, contrast, saturation, exposure, temperature and grayscale. **Before / after** compares the document with its untouched original. Crop offers free/original/common ratios, a custom ratio, numeric coordinates and size, handles and guides.
+
+Use **Insert image**, paste, or drop another image on the canvas to add an embedded overlay. It can be moved, resized, ordered, hidden or locked like other objects. **Watermark** adds editable text. **Remove background** uses the same offline engine and optional download as the rest of Desk Wheel.
+
+**Save project** writes a self-contained `.dwedit` file with the original image, embedded overlays and edit state. **Open project** reopens it. Dirty documents are autosaved locally every 15 seconds; **Recover** opens the most recent other recovery document. Successful saves and explicit discards clear the current recovery copy. Tool styling and recent colors are remembered locally.
+
+Editable projects include the original image, including content hidden by redaction. Use **Export** or **Copy** to share the flattened result when hiding private content.
+
+**Save preset** stores the current composition and image settings in a `.dwpreset` file. **Apply preset** replaces the current edit state as one undoable change. **Batch preset** applies the current preset to selected images, scaling its annotations and crop to each source image and saving fresh PNG copies. A preset does not replace the source image or carry a background-removal result into another file.
 
 ### Beautify
 
-In the editor, click **Beautify** (or press F) to put the screenshot on a colourful background with padding, rounded corners and a soft shadow, ready for posts and slides. Click again for the next style: Sunset, Ocean, Grape, Mint, Graphite, Paper, then off. It's part of undo like any other change, and you can keep marking up while it's on.
+Open the **Beautify** tab to select Sunset, Ocean, Grape, Mint, Graphite, Paper or Off. Set solid or gradient colors, padding, corner radius, shadow and an output aspect ratio. Beautify is part of undo like any other change, and you can keep marking up while it is on.
 
 ## More file tools
 

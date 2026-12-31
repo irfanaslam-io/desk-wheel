@@ -764,14 +764,18 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     {
         try
         {
-            var bitmap = await ImageEngine.LoadForEditingAsync(path);
-            var editor = new EditorWindow(path, bitmap, _platform, (title, text) => Notify(title, text));
+            var project = Path.GetExtension(path).Equals(".dwedit", StringComparison.OrdinalIgnoreCase)
+                ? Wheel.Core.Editing.EditorDocuments.Load(path) : null;
+            if (project is not null) EditorRenderer.ValidateAssets(project.State);
+            var bitmap = project is null ? await ImageEngine.LoadForEditingAsync(path) : EditorRenderer.DecodeEmbedded(project.SourceImage);
+            var editorSource = project is null ? path : Path.Combine(Path.GetDirectoryName(path)!, Path.GetFileName(project.SourceName));
+            var editor = new EditorWindow(editorSource, bitmap, _platform, (title, text) => Notify(title, text), project?.State, project is null ? null : path);
             _platform.BringToFront();
             editor.Show();
             editor.Activate();
             Log.Trace($"Editor opened for {path} ({bitmap.Width}×{bitmap.Height})");
         }
-        catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or NotSupportedException or InvalidOperationException or ArgumentException or FormatException)
         {
             Log.Write(ex);
             Notify(Tr("Can't edit this image"), ex.Message, error: true);
@@ -858,6 +862,9 @@ internal sealed class App : Application, INotifier, IScreenToolHost
 
     private void OnWheelKey(WheelMode mode)
     {
+        // Modifier keys constrain drawing in the editor; the optional global drag gesture must not intercept them.
+        if (ApplicationLifetime is Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime desktop
+            && desktop.Windows.Any(w => w is EditorWindow && w.IsActive)) return;
         Log.Trace($"Key for {mode}. Mouse held: {_platform.IsPrimaryButtonDown()} ({_platform.DescribeInput()}), {_platform.FileManagerName} in front: {_platform.ForegroundIsFileManager()}, wheel open: {_wheel is not null}");
         if (!_settings.Enabled)
             return;
@@ -1069,6 +1076,7 @@ internal sealed class App : Application, INotifier, IScreenToolHost
     /// <summary>A file opened from Finder or File Explorer (Open With, double-click): the window that shows it.</summary>
     private async Task OpenFileAsync(string path)
     {
+        if (Path.GetExtension(path).Equals(".dwedit", StringComparison.OrdinalIgnoreCase)) { await OpenEditorAsync(path); return; }
         Log.Trace($"Open: {path}");
         if (System.IO.Directory.Exists(path)) { OpenViewer([path]); return; }
         switch (FileClassifier.Classify(path))
