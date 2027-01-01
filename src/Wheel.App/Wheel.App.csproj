@@ -24,10 +24,10 @@
 
   <ItemGroup>
     <!-- Avalonia brings SkiaSharp, which the image engine uses directly. -->
-    <PackageReference Include="Avalonia" Version="11.3.0" />
+    <PackageReference Include="Avalonia" Version="12.2.2" />
     <PackageReference Include="LibVLCSharp" Version="3.10.2" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.3.0" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.0" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
     <!-- Text shaping for the editor's Text tool (joined Arabic letters, right-to-left runs). Same 2.88 line as Avalonia's SkiaSharp. -->
     <PackageReference Include="SkiaSharp.HarfBuzz" Version="2.88.9" />
     <!-- ONNX Runtime (MIT) runs "Remove BG" on Windows with the downloaded IS-Net model. The managed part everywhere;
